@@ -28,6 +28,10 @@ erDiagram
 
     CANDIDATES ||--o{ SKILL_ANALYSIS : "tracks skill gaps"
 
+    CANDIDATES ||--o{ AI_INTERVIEW_SESSIONS : "attends AI interviews"
+    AI_INTERVIEW_SESSIONS ||--|{ AI_INTERVIEW_ANSWERS : "evaluates answers"
+    QUESTIONS ||--o{ AI_INTERVIEW_ANSWERS : "asked in AI interview"
+
     USERS {
         int user_id PK
         string name
@@ -171,6 +175,36 @@ erDiagram
         string recommendation_text
         timestamp last_analyzed_at
     }
+
+    AI_INTERVIEW_SESSIONS {
+        int session_id PK
+        int candidate_id FK
+        string job_role
+        string target_skills
+        string difficulty
+        int total_questions
+        decimal overall_score
+        text strengths_summary
+        text weaknesses_summary
+        text detailed_feedback
+        string evaluation_mode
+        string status
+        timestamp started_at
+        timestamp completed_at
+    }
+
+    AI_INTERVIEW_ANSWERS {
+        int answer_id PK
+        int session_id FK
+        int question_id FK
+        string skill_tag
+        text candidate_answer
+        decimal score_awarded
+        text ai_feedback
+        string strength_point
+        string weakness_point
+        timestamp answered_at
+    }
 ```
 
 ---
@@ -193,6 +227,8 @@ erDiagram
 | 12 | `mock_interviews` | `mock_interview_id` | `candidate_id -> candidates(candidate_id)` | Independent candidate self-practice sessions filtered by subject and difficulty. |
 | 13 | `mock_interview_answers` | `answer_id` | `mock_interview_id -> mock_interviews`, `question_id -> questions` | Per-question candidate responses, rubric scores, and automated evaluation feedback. |
 | 14 | `skill_analysis` | `analysis_id` | `candidate_id -> candidates(candidate_id)` | Persisted skill-wise averages, first-to-latest progression deltas, proficiency tiers (`STRONG`/`MODERATE`/`WEAK`), and improvement recommendations. |
+| 15 | `ai_interview_sessions` | `session_id` | `candidate_id -> candidates(candidate_id)` | AI-conducted interview sessions tailored to target `job_role` and `target_skills`, with overall score, strengths, weaknesses, and detailed AI feedback. |
+| 16 | `ai_interview_answers` | `answer_id` | `session_id -> ai_interview_sessions`, `question_id -> questions` | Per-question candidate answers, AI scores, feedback, strength points, and weakness points. |
 
 ---
 

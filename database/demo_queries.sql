@@ -83,7 +83,22 @@ JOIN users u ON c.user_id = u.user_id
 WHERE sa.proficiency_level IN ('WEAK', 'MODERATE')
 ORDER BY sa.average_score ASC;
 
--- 9. Candidate Progression & Average Interview Ranking
+-- 9. AI Interviewer Sessions & Detailed Answer Evaluations
+SELECT s.session_id, u.name AS candidate_name, s.job_role, s.target_skills,
+       s.difficulty, s.total_questions, s.overall_score, s.evaluation_mode,
+       s.strengths_summary, s.weaknesses_summary, s.started_at
+FROM ai_interview_sessions s
+JOIN candidates c ON s.candidate_id = c.candidate_id
+JOIN users u ON c.user_id = u.user_id
+ORDER BY s.started_at DESC;
+
+SELECT a.session_id, q.question_text, a.skill_tag, a.score_awarded,
+       a.strength_point, a.weakness_point, a.ai_feedback
+FROM ai_interview_answers a
+JOIN questions q ON a.question_id = q.question_id
+ORDER BY a.session_id, a.answer_id;
+
+-- 10. Candidate Progression & Average Interview Ranking
 SELECT u.name AS candidate_name,
        COUNT(inv.interview_id) AS completed_interviews,
        ROUND(AVG(inv.overall_score), 2) AS avg_live_score,

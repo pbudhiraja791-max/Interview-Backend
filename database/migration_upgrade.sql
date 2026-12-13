@@ -44,6 +44,17 @@ PREPARE stmt3 FROM @sql_ans;
 EXECUTE stmt3;
 DEALLOCATE PREPARE stmt3;
 
+SET @col_role = (
+    SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = @db_name AND TABLE_NAME = 'questions' AND COLUMN_NAME = 'job_role'
+);
+SET @sql_role = IF(@col_role = 0,
+    'ALTER TABLE questions ADD COLUMN job_role VARCHAR(100) NOT NULL DEFAULT ''Software Engineer'' AFTER subject, ADD INDEX idx_question_job_role (job_role)',
+    'SELECT ''Column job_role already exists'' AS info');
+PREPARE stmt4 FROM @sql_role;
+EXECUTE stmt4;
+DEALLOCATE PREPARE stmt4;
+
 -- 2. Create Mock Interviews tables
 CREATE TABLE IF NOT EXISTS mock_interviews (
     mock_interview_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -250,4 +261,81 @@ WHERE EXISTS (SELECT 1 FROM candidates WHERE candidate_id = 1);
 INSERT IGNORE INTO skill_analysis (candidate_id, skill_name, average_score, first_score, latest_score, attempt_count, trend_delta, proficiency_level, data_source, recommendation_text)
 SELECT 3, 'OOP', 78.00, 78.00, 78.00, 1, 0.00, 'STRONG', 'Mock', 'Strong foundation in abstraction, inheritance, and polymorphism.'
 WHERE EXISTS (SELECT 1 FROM candidates WHERE candidate_id = 3);
+
+-- 7. Create AI Interviewer tables (non-destructive migration)
+CREATE TABLE IF NOT EXISTS ai_interview_sessions (
+    session_id INT AUTO_INCREMENT PRIMARY KEY,
+    candidate_id INT NOT NULL,
+    job_role VARCHAR(100) NOT NULL,
+    target_skills VARCHAR(255) NOT NULL,
+    difficulty ENUM('ALL', 'EASY', 'MEDIUM', 'HARD') NOT NULL DEFAULT 'MEDIUM',
+    total_questions INT NOT NULL CHECK (total_questions > 0),
+    overall_score DECIMAL(5, 2) NULL CHECK (overall_score IS NULL OR (overall_score >= 0.00 AND overall_score <= 100.00)),
+    strengths_summary TEXT NULL,
+    weaknesses_summary TEXT NULL,
+    detailed_feedback TEXT NULL,
+    evaluation_mode VARCHAR(30) NOT NULL DEFAULT 'LOCAL_AI',
+    status ENUM('IN_PROGRESS', 'COMPLETED') NOT NULL DEFAULT 'IN_PROGRESS',
+    started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP NULL,
+    CONSTRAINT fk_ai_session_candidate FOREIGN KEY (candidate_id) REFERENCES candidates(candidate_id) ON DELETE CASCADE,
+    INDEX idx_ai_session_candidate (candidate_id),
+    INDEX idx_ai_session_role (job_role)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS ai_interview_answers (
+    answer_id INT AUTO_INCREMENT PRIMARY KEY,
+    session_id INT NOT NULL,
+    question_id INT NOT NULL,
+    skill_tag VARCHAR(100) NOT NULL,
+    candidate_answer TEXT NOT NULL,
+    score_awarded DECIMAL(5, 2) NOT NULL CHECK (score_awarded >= 0.00 AND score_awarded <= 100.00),
+    ai_feedback TEXT NULL,
+    strength_point VARCHAR(300) NULL,
+    weakness_point VARCHAR(300) NULL,
+    answered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_ai_ans_session FOREIGN KEY (session_id) REFERENCES ai_interview_sessions(session_id) ON DELETE CASCADE,
+    CONSTRAINT fk_ai_ans_question FOREIGN KEY (question_id) REFERENCES questions(question_id) ON DELETE CASCADE,
+    INDEX idx_ai_ans_session (session_id),
+    INDEX idx_ai_ans_skill (skill_tag)
+) ENGINE=InnoDB;
+
+-- Tag questions with target job roles
+UPDATE questions SET job_role = 'Backend Developer' WHERE subject IN ('Java', 'SQL') AND job_role = 'Software Engineer';
+UPDATE questions SET job_role = 'All Roles' WHERE subject = 'HR' AND job_role = 'Software Engineer';
+
+-- Seed sample AI interview session if ai_interview_sessions is empty
+SET @ai_cnt = (SELECT COUNT(*) FROM ai_interview_sessions);
+
+INSERT INTO ai_interview_sessions
+(candidate_id, job_role, target_skills, difficulty, total_questions, overall_score, strengths_summary, weaknesses_summary, detailed_feedback, evaluation_mode, status, started_at, completed_at)
+SELECT 1, 'Backend Developer', 'Java, SQL', 'MEDIUM', 3, 74.33,
+       'Strong grasp of Java HashMap internals and concurrency monitors.',
+       'Needs deeper coverage of SQL isolation mechanisms (MVCC, locks).',
+       'Candidate demonstrated solid Java fundamentals (88/100) with SQL isolation identified as the primary improvement focus (47/100).',
+       'LOCAL_AI', 'COMPLETED', '2025-03-01 10:00:00', '2025-03-01 10:18:00'
+WHERE @ai_cnt = 0 AND EXISTS (SELECT 1 FROM candidates WHERE candidate_id = 1);
+
+SET @ai_ans_cnt = (SELECT COUNT(*) FROM ai_interview_answers);
+
+INSERT INTO ai_interview_answers (session_id, question_id, skill_tag, candidate_answer, score_awarded, ai_feedback, strength_point, weakness_point)
+SELECT s.session_id, q.question_id, 'Java',
+       'HashMap computes hashCode to map keys into array buckets and handles collisions via linked list or red-black tree with equals.',
+       90.00, 'AI Evaluation: Strong coverage of HashMap internals and collision handling.',
+       'Accurate explanation of bucket indexing and treeification.', 'Could mention load factor (0.75).'
+FROM ai_interview_sessions s
+JOIN questions q ON q.subject = 'Java' AND q.question_text LIKE '%HashMap%'
+WHERE @ai_ans_cnt = 0 AND s.candidate_id = 1 AND s.job_role = 'Backend Developer'
+LIMIT 1;
+
+INSERT INTO ai_interview_answers (session_id, question_id, skill_tag, candidate_answer, score_awarded, ai_feedback, strength_point, weakness_point)
+SELECT s.session_id, q.question_id, 'SQL',
+       'ACID means Atomicity, Consistency, Isolation, Durability.',
+       47.00, 'AI Evaluation: Named ACID terms correctly; missed MVCC, locking, and rollback details.',
+       'Recalled all four ACID acronyms.', 'Missing commit/rollback and lock/MVCC isolation mechanisms.'
+FROM ai_interview_sessions s
+JOIN questions q ON q.subject = 'SQL' AND q.question_text LIKE '%ACID%'
+WHERE @ai_ans_cnt = 0 AND s.candidate_id = 1 AND s.job_role = 'Backend Developer'
+LIMIT 1;
+
 

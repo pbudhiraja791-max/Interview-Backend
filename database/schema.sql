@@ -12,6 +12,8 @@ COLLATE utf8mb4_unicode_ci;
 USE interviewhub_db;
 
 -- Drop child tables first to respect foreign keys
+DROP TABLE IF EXISTS ai_interview_answers;
+DROP TABLE IF EXISTS ai_interview_sessions;
 DROP TABLE IF EXISTS skill_analysis;
 DROP TABLE IF EXISTS mock_interview_answers;
 DROP TABLE IF EXISTS mock_interviews;
@@ -108,12 +110,14 @@ CREATE TABLE questions (
     difficulty ENUM('EASY', 'MEDIUM', 'HARD') NOT NULL DEFAULT 'MEDIUM',
     specialization VARCHAR(100) NOT NULL,
     subject VARCHAR(100) NOT NULL DEFAULT 'General',
+    job_role VARCHAR(100) NOT NULL DEFAULT 'Software Engineer',
     expected_keywords TEXT NULL,
     sample_answer TEXT NULL,
     created_by INT NULL,
     CONSTRAINT fk_question_user FOREIGN KEY (created_by) REFERENCES users(user_id) ON DELETE SET NULL,
     INDEX idx_question_category (category),
-    INDEX idx_question_subject (subject)
+    INDEX idx_question_subject (subject),
+    INDEX idx_question_job_role (job_role)
 ) ENGINE=InnoDB;
 
 -- 8. Interview Requests Table (Candidate requests to interviewers)
@@ -223,4 +227,43 @@ CREATE TABLE skill_analysis (
     CONSTRAINT fk_skill_analysis_candidate FOREIGN KEY (candidate_id) REFERENCES candidates(candidate_id) ON DELETE CASCADE,
     CONSTRAINT uq_candidate_skill UNIQUE (candidate_id, skill_name),
     INDEX idx_skill_analysis_level (proficiency_level)
+) ENGINE=InnoDB;
+
+-- 15. AI Interview Sessions Table (Role & skill-based AI-conducted interviews)
+CREATE TABLE ai_interview_sessions (
+    session_id INT AUTO_INCREMENT PRIMARY KEY,
+    candidate_id INT NOT NULL,
+    job_role VARCHAR(100) NOT NULL,
+    target_skills VARCHAR(255) NOT NULL,
+    difficulty ENUM('ALL', 'EASY', 'MEDIUM', 'HARD') NOT NULL DEFAULT 'MEDIUM',
+    total_questions INT NOT NULL CHECK (total_questions > 0),
+    overall_score DECIMAL(5, 2) NULL CHECK (overall_score IS NULL OR (overall_score >= 0.00 AND overall_score <= 100.00)),
+    strengths_summary TEXT NULL,
+    weaknesses_summary TEXT NULL,
+    detailed_feedback TEXT NULL,
+    evaluation_mode VARCHAR(30) NOT NULL DEFAULT 'LOCAL_AI',
+    status ENUM('IN_PROGRESS', 'COMPLETED') NOT NULL DEFAULT 'IN_PROGRESS',
+    started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP NULL,
+    CONSTRAINT fk_ai_session_candidate FOREIGN KEY (candidate_id) REFERENCES candidates(candidate_id) ON DELETE CASCADE,
+    INDEX idx_ai_session_candidate (candidate_id),
+    INDEX idx_ai_session_role (job_role)
+) ENGINE=InnoDB;
+
+-- 16. AI Interview Answers Table (Per-question candidate responses, scores, strengths, weaknesses)
+CREATE TABLE ai_interview_answers (
+    answer_id INT AUTO_INCREMENT PRIMARY KEY,
+    session_id INT NOT NULL,
+    question_id INT NOT NULL,
+    skill_tag VARCHAR(100) NOT NULL,
+    candidate_answer TEXT NOT NULL,
+    score_awarded DECIMAL(5, 2) NOT NULL CHECK (score_awarded >= 0.00 AND score_awarded <= 100.00),
+    ai_feedback TEXT NULL,
+    strength_point VARCHAR(300) NULL,
+    weakness_point VARCHAR(300) NULL,
+    answered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_ai_ans_session FOREIGN KEY (session_id) REFERENCES ai_interview_sessions(session_id) ON DELETE CASCADE,
+    CONSTRAINT fk_ai_ans_question FOREIGN KEY (question_id) REFERENCES questions(question_id) ON DELETE CASCADE,
+    INDEX idx_ai_ans_session (session_id),
+    INDEX idx_ai_ans_skill (skill_tag)
 ) ENGINE=InnoDB;

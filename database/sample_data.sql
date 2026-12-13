@@ -282,3 +282,63 @@ INSERT INTO skill_analysis (candidate_id, skill_name, average_score, first_score
 (1, 'Technical Knowledge',  70.50, 50.00, 92.00, 4, 42.00, 'MODERATE', 'Live', 'Strong upward progression (+42.0 pts); maintain momentum above 75%.'),
 (1, 'Problem Solving',      72.50, 55.00, 90.00, 4, 35.00, 'MODERATE', 'Live', 'Consistent improvement (+35.0 pts); practice medium/hard algorithmic problems.'),
 (3, 'OOP',                  78.00, 78.00, 78.00, 1,  0.00, 'STRONG',   'Mock', 'Strong foundation in abstraction, inheritance, and polymorphism.');
+
+-- Tag existing questions with relevant target job roles for AI Interviewer
+UPDATE questions SET job_role = 'Backend Developer' WHERE subject IN ('Java', 'SQL');
+UPDATE questions SET job_role = 'Software Engineer' WHERE subject IN ('DSA', 'OOP');
+UPDATE questions SET job_role = 'All Roles'         WHERE subject = 'HR';
+
+-- 14. Insert Sample AI Interview Sessions & Answers
+INSERT INTO ai_interview_sessions
+(session_id, candidate_id, job_role, target_skills, difficulty, total_questions, overall_score, strengths_summary, weaknesses_summary, detailed_feedback, evaluation_mode, status, started_at, completed_at)
+VALUES
+(1, 1, 'Backend Developer', 'Java, SQL', 'MEDIUM', 3, 74.33,
+ 'Strong grasp of Java HashMap internals and concurrency monitors.',
+ 'Needs deeper coverage of SQL isolation mechanisms (MVCC, locks) and indexing write trade-offs.',
+ 'Candidate demonstrated confident Java backend fundamentals (88/100 avg on Java) but scored lower on SQL transaction isolation (47/100). Recommended next step: practice SQL MVCC and query optimization.',
+ 'LOCAL_AI', 'COMPLETED', '2025-03-01 10:00:00', '2025-03-01 10:18:00'),
+(2, 2, 'Software Engineer', 'Java, DSA, OOP', 'MEDIUM', 3, 91.00,
+ 'Consistent technical accuracy across Java collections, graph traversal, and OOP design.',
+ 'Minor room to elaborate on B-Tree / Red-Black tree threshold constants.',
+ 'Outstanding AI evaluation across Java, DSA, and OOP. Candidate articulated time/space complexity and concurrency locks clearly.',
+ 'LOCAL_AI', 'COMPLETED', '2025-03-04 15:00:00', '2025-03-04 15:16:00');
+
+INSERT INTO ai_interview_answers
+(session_id, question_id, skill_tag, candidate_answer, score_awarded, ai_feedback, strength_point, weakness_point)
+VALUES
+(1, 1, 'Java',
+ 'HashMap computes hashCode to choose an array bucket, resolves collisions via linked list or balanced red-black tree, and compares keys with equals.',
+ 90.00,
+ 'AI Evaluation: Strong conceptual clarity covering hashCode, buckets, chaining, treeification, and equals.',
+ 'Accurate explanation of collision chaining and Java 8 treeification.',
+ 'Could mention default load factor (0.75).'),
+(1, 2, 'Java',
+ 'A synchronized method locks the whole object monitor whereas a synchronized block locks only the critical section for better performance.',
+ 86.00,
+ 'AI Evaluation: Clear comparison of monitor lock scope and reduced contention.',
+ 'Good distinction between method-level and block-level monitor locks.',
+ 'Mention static method class-level monitor locking.'),
+(1, 3, 'SQL',
+ 'ACID stands for Atomicity, Consistency, Isolation, and Durability in databases.',
+ 47.00,
+ 'AI Evaluation: Correctly named ACID terms, but missed explaining commit/rollback and isolation via MVCC or locks.',
+ 'Correctly recalled the four ACID pillars.',
+ 'Missing commit/rollback mechanics and MVCC/lock-based isolation.'),
+(2, 8, 'OOP',
+ 'An abstract class supports constructors, fields, and single inheritance with extends, while an interface defines a behavioral contract supporting multiple implementation via implements.',
+ 92.00,
+ 'AI Evaluation: Complete, structured comparison covering state, constructors, and inheritance model.',
+ 'Strong mastery of abstract class vs interface contracts.',
+ 'None significant.'),
+(2, 14, 'DSA',
+ 'BFS uses a Queue for level-order shortest path in unweighted graphs while DFS uses recursion or a Stack with a visited set in O(V+E) complexity.',
+ 91.00,
+ 'AI Evaluation: Excellent breakdown of Queue vs Stack, shortest-path property, and O(V+E) complexity.',
+ 'Clear graph traversal data structure and complexity reasoning.',
+ 'None significant.'),
+(2, 4, 'Java',
+ 'Producer-Consumer shares a bounded buffer where threads use synchronized wait inside a while loop to avoid spurious wakeups and call notifyAll.',
+ 90.00,
+ 'AI Evaluation: Nailed the synchronized while-loop guard against spurious wakeups and notifyAll signaling.',
+ 'Accurate concurrency synchronization pattern.',
+ 'None significant.');

@@ -12,6 +12,8 @@ COLLATE utf8mb4_unicode_ci;
 USE interviewhub_db;
 
 -- Drop child tables first to respect foreign keys
+DROP TABLE IF EXISTS mock_interview_answers;
+DROP TABLE IF EXISTS mock_interviews;
 DROP TABLE IF EXISTS skill_scores;
 DROP TABLE IF EXISTS interview_feedback;
 DROP TABLE IF EXISTS interviews;
@@ -97,16 +99,20 @@ CREATE TABLE applications (
     CONSTRAINT uq_candidate_drive UNIQUE (candidate_id, drive_id)
 ) ENGINE=InnoDB;
 
--- 7. Questions Table (Question bank categorized into Technical and HR)
+-- 7. Questions Table (Question bank categorized into Technical and HR, with subject & mock evaluation metadata)
 CREATE TABLE questions (
     question_id INT AUTO_INCREMENT PRIMARY KEY,
     question_text TEXT NOT NULL,
     category ENUM('TECHNICAL', 'HR') NOT NULL,
     difficulty ENUM('EASY', 'MEDIUM', 'HARD') NOT NULL DEFAULT 'MEDIUM',
     specialization VARCHAR(100) NOT NULL,
+    subject VARCHAR(100) NOT NULL DEFAULT 'General',
+    expected_keywords TEXT NULL,
+    sample_answer TEXT NULL,
     created_by INT NULL,
     CONSTRAINT fk_question_user FOREIGN KEY (created_by) REFERENCES users(user_id) ON DELETE SET NULL,
-    INDEX idx_question_category (category)
+    INDEX idx_question_category (category),
+    INDEX idx_question_subject (subject)
 ) ENGINE=InnoDB;
 
 -- 8. Interview Requests Table (Candidate requests to interviewers)
@@ -167,4 +173,34 @@ CREATE TABLE skill_scores (
     score DECIMAL(5, 2) NOT NULL CHECK (score >= 0.00 AND score <= 100.00),
     CONSTRAINT fk_skill_feedback FOREIGN KEY (feedback_id) REFERENCES interview_feedback(feedback_id) ON DELETE CASCADE,
     INDEX idx_skill_name (skill_name)
+) ENGINE=InnoDB;
+
+-- 12. Mock Interviews Table (Independent candidate practice sessions)
+CREATE TABLE mock_interviews (
+    mock_interview_id INT AUTO_INCREMENT PRIMARY KEY,
+    candidate_id INT NOT NULL,
+    subject VARCHAR(100) NOT NULL,
+    difficulty ENUM('ALL', 'EASY', 'MEDIUM', 'HARD') NOT NULL DEFAULT 'ALL',
+    total_questions INT NOT NULL CHECK (total_questions > 0),
+    overall_score DECIMAL(5, 2) NULL CHECK (overall_score IS NULL OR (overall_score >= 0.00 AND overall_score <= 100.00)),
+    status ENUM('IN_PROGRESS', 'COMPLETED') NOT NULL DEFAULT 'IN_PROGRESS',
+    started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP NULL,
+    CONSTRAINT fk_mock_candidate FOREIGN KEY (candidate_id) REFERENCES candidates(candidate_id) ON DELETE CASCADE,
+    INDEX idx_mock_candidate (candidate_id),
+    INDEX idx_mock_subject (subject)
+) ENGINE=InnoDB;
+
+-- 13. Mock Interview Answers Table (Per-question responses and rubric scores)
+CREATE TABLE mock_interview_answers (
+    answer_id INT AUTO_INCREMENT PRIMARY KEY,
+    mock_interview_id INT NOT NULL,
+    question_id INT NOT NULL,
+    candidate_answer TEXT NOT NULL,
+    score_awarded DECIMAL(5, 2) NOT NULL CHECK (score_awarded >= 0.00 AND score_awarded <= 100.00),
+    evaluation_notes VARCHAR(500) NULL,
+    answered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_mock_ans_session FOREIGN KEY (mock_interview_id) REFERENCES mock_interviews(mock_interview_id) ON DELETE CASCADE,
+    CONSTRAINT fk_mock_ans_question FOREIGN KEY (question_id) REFERENCES questions(question_id) ON DELETE CASCADE,
+    INDEX idx_mock_ans_session (mock_interview_id)
 ) ENGINE=InnoDB;

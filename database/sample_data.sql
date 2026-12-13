@@ -67,15 +67,53 @@ INSERT INTO applications (application_id, candidate_id, drive_id, application_da
 (6, 4, 4, '2025-01-22 09:00:00', 'SHORTLISTED'),
 (7, 5, 4, '2025-01-25 11:00:00', 'APPLIED');
 
--- 7. Insert Questions into Question Bank
-INSERT INTO questions (question_id, question_text, category, difficulty, specialization, created_by) VALUES
-(1, 'Explain the internal working of HashMap in Java and how collisions are resolved.', 'TECHNICAL', 'MEDIUM', 'Java Core', 1),
-(2, 'What is the difference between synchronized block and synchronized method in Java?', 'TECHNICAL', 'MEDIUM', 'Multithreading', 1),
-(3, 'Describe the ACID properties in relational databases and how transactions guarantee isolation.', 'TECHNICAL', 'MEDIUM', 'Databases', 1),
-(4, 'Explain Producer-Consumer problem and how wait() and notify() are used safely with a condition loop.', 'TECHNICAL', 'HARD', 'Concurrency', 1),
-(5, 'Describe a situation where you had a conflict with a team member and how you resolved it.', 'HR', 'EASY', 'Behavioral', 1),
-(6, 'Where do you see yourself in five years and how does this role align with your aspirations?', 'HR', 'EASY', 'Career Vision', 1),
-(7, 'Tell me about a challenging technical bug you encountered and the methodical steps you took to diagnose and fix it.', 'HR', 'MEDIUM', 'Problem Solving', 1);
+-- 7. Insert Questions into Question Bank (including subject, expected keywords, and sample answers for Mock Interviews)
+INSERT INTO questions (question_id, question_text, category, difficulty, specialization, subject, expected_keywords, sample_answer, created_by) VALUES
+(1, 'Explain the internal working of HashMap in Java and how collisions are resolved.', 'TECHNICAL', 'MEDIUM', 'Java Core', 'Java',
+ 'hashCode,equals,bucket,array,linked list,tree,red-black,collision,load factor',
+ 'HashMap stores key-value pairs in an array of buckets using hashCode() to compute the index. Collisions are resolved via chaining (LinkedList, converted to a balanced Red-Black tree in Java 8+ when bucket size exceeds TREEIFY_THRESHOLD=8) and equals() locates the exact key.', 1),
+(2, 'What is the difference between synchronized block and synchronized method in Java?', 'TECHNICAL', 'MEDIUM', 'Multithreading', 'Java',
+ 'monitor,lock,scope,performance,this,class,critical section,concurrency',
+ 'A synchronized method locks the entire method on the current object (or Class object if static), whereas a synchronized block locks only a specific critical section on a chosen monitor object, reducing lock contention and improving performance.', 1),
+(3, 'Describe the ACID properties in relational databases and how transactions guarantee isolation.', 'TECHNICAL', 'MEDIUM', 'Databases', 'SQL',
+ 'atomicity,consistency,isolation,durability,rollback,commit,locks,mvcc',
+ 'ACID stands for Atomicity (all-or-nothing via commit/rollback), Consistency (valid state transitions), Isolation (concurrent transactions do not interfere, enforced via locking/MVCC), and Durability (committed changes persist after crashes).', 1),
+(4, 'Explain Producer-Consumer problem and how wait() and notify() are used safely with a condition loop.', 'TECHNICAL', 'HARD', 'Concurrency', 'Java',
+ 'buffer,queue,wait,notifyAll,while,spurious wakeup,synchronized,monitor',
+ 'Producer-Consumer coordinates threads sharing a bounded buffer. Threads call wait() inside a synchronized while-loop (never an if-statement) to guard against spurious wakeups and race conditions, and invoke notifyAll() after modifying queue state.', 1),
+(5, 'Describe a situation where you had a conflict with a team member and how you resolved it.', 'HR', 'EASY', 'Behavioral', 'HR',
+ 'listen,communication,empathy,compromise,solution,teamwork,respect',
+ 'Explain the context calmly using the STAR method: describe the disagreement objectively, how you actively listened to their perspective, found common technical or project goals, and reached a constructive resolution.', 1),
+(6, 'Where do you see yourself in five years and how does this role align with your aspirations?', 'HR', 'EASY', 'Career Vision', 'HR',
+ 'growth,skills,leadership,impact,learning,responsibility,architecture',
+ 'Highlight steady technical growth, mentoring junior engineers, contributing to scalable architecture, and aligning personal learning milestones with the company engineering roadmap.', 1),
+(7, 'Tell me about a challenging technical bug you encountered and the methodical steps you took to diagnose and fix it.', 'HR', 'MEDIUM', 'Problem Solving', 'HR',
+ 'reproduce,logs,root cause,isolate,fix,test,prevent',
+ 'Detail how you reproduced the bug reliably, inspected logs/stack traces, isolated the root cause using systematic debugging, applied a verified fix, and added regression tests.', 1),
+(8, 'What is the difference between an abstract class and an interface in Java?', 'TECHNICAL', 'EASY', 'Object-Oriented Programming', 'OOP',
+ 'abstract,interface,constructor,multiple inheritance,default,fields,contract,extends,implements',
+ 'An abstract class can have state (instance fields), constructors, and concrete methods, and supports single inheritance (extends). An interface defines a behavioral contract, supports multiple implementation (implements), and allows default/static methods.', 1),
+(9, 'Explain runtime polymorphism (method overriding) vs compile-time polymorphism (method overloading) with examples.', 'TECHNICAL', 'MEDIUM', 'Object-Oriented Programming', 'OOP',
+ 'overriding,overloading,inheritance,signature,dynamic dispatch,runtime,compile-time',
+ 'Method overloading resolves at compile time based on parameter lists within the same class. Method overriding occurs in subclasses with the exact same signature and is resolved at runtime via dynamic method dispatch.', 1),
+(10, 'How do Encapsulation and Abstraction differ in Object-Oriented Design?', 'TECHNICAL', 'EASY', 'Object-Oriented Programming', 'OOP',
+ 'private,getters,setters,hiding,implementation,interface,access,data protection',
+ 'Encapsulation bundles data and methods while restricting direct access using private fields and public getters/setters. Abstraction hides complex internal implementation details and exposes only essential behavior via abstract classes or interfaces.', 1),
+(11, 'Explain the difference between INNER JOIN, LEFT JOIN, and GROUP BY with HAVING in SQL.', 'TECHNICAL', 'MEDIUM', 'Relational Databases', 'SQL',
+ 'inner join,left join,null,aggregate,group by,having,where,filter',
+ 'INNER JOIN returns matching rows from both tables; LEFT JOIN returns all left rows plus NULLs for unmatched right rows. WHERE filters rows before grouping, whereas HAVING filters aggregated groups after GROUP BY.', 1),
+(12, 'What are database indexes (B-Tree) and when can excessive indexing hurt write performance?', 'TECHNICAL', 'HARD', 'Query Optimization', 'SQL',
+ 'b-tree,lookup,select,insert,update,delete,overhead,storage,cardinality',
+ 'A B-Tree index speeds up SELECT lookups and WHERE/JOIN clauses by avoiding full table scans, at the cost of extra disk space and slower INSERT/UPDATE/DELETE operations since every index must be updated on writes.', 1),
+(13, 'Compare ArrayList and LinkedList in Java in terms of memory layout and time complexity.', 'TECHNICAL', 'EASY', 'Data Structures', 'DSA',
+ 'array,node,pointer,O(1),O(n),random access,insertion,memory',
+ 'ArrayList uses a dynamic contiguous array providing O(1) random access by index and better cache locality, while LinkedList uses doubly-linked nodes with O(1) head/tail insertions but O(n) indexed lookup and extra pointer memory.', 1),
+(14, 'How do Breadth-First Search (BFS) and Depth-First Search (DFS) differ, and what data structures do they use?', 'TECHNICAL', 'MEDIUM', 'Graphs & Trees', 'DSA',
+ 'queue,stack,recursion,shortest path,level order,visited,complexity',
+ 'BFS explores level by level using a Queue and finds shortest paths in unweighted graphs. DFS explores as deep as possible before backtracking using a Stack or recursion; both run in O(V + E) time with a visited set.', 1),
+(15, 'Explain how to detect a cycle in a singly linked list in O(1) extra space.', 'TECHNICAL', 'MEDIUM', 'Linked Lists', 'DSA',
+ 'floyd,tortoise,hare,slow,fast,pointer,O(1),meet',
+ 'Use Floyd cycle detection (Tortoise and Hare): move a slow pointer by 1 step and a fast pointer by 2 steps. If there is a cycle, they will eventually meet inside the loop in O(n) time and O(1) space.', 1);
 
 -- 8. Insert Interview Requests
 INSERT INTO interview_requests (request_id, candidate_id, interviewer_id, interview_type, preferred_date, preferred_time, request_status) VALUES
@@ -212,3 +250,24 @@ INSERT INTO skill_scores (feedback_id, skill_name, score) VALUES
 (10, 'Confidence', 92.00),
 (10, 'Logical Thinking', 93.00),
 (10, 'Subject Knowledge', 91.00);
+
+-- 12. Insert Sample Mock Interviews (Demonstrating Subject-wise Practice & Skill Gap Tracking)
+INSERT INTO mock_interviews (mock_interview_id, candidate_id, subject, difficulty, total_questions, overall_score, status, started_at, completed_at) VALUES
+(1, 1, 'Java', 'ALL', 3, 86.67, 'COMPLETED', '2025-02-10 10:00:00', '2025-02-10 10:15:00'),
+(2, 1, 'SQL',  'ALL', 3, 45.00, 'COMPLETED', '2025-02-12 14:00:00', '2025-02-12 14:12:00'),
+(3, 1, 'DSA',  'ALL', 3, 52.00, 'COMPLETED', '2025-02-14 16:00:00', '2025-02-14 16:18:00'),
+(4, 3, 'OOP',  'ALL', 3, 78.00, 'COMPLETED', '2025-02-16 11:00:00', '2025-02-16 11:14:00');
+
+INSERT INTO mock_interview_answers (mock_interview_id, question_id, candidate_answer, score_awarded, evaluation_notes) VALUES
+(1, 1, 'HashMap computes hashCode to map keys into array buckets and handles collisions using a linked list or red-black tree with equals check.', 90.00, 'Strong coverage of core keywords (hashCode, bucket, collision, tree, equals).'),
+(1, 2, 'Synchronized method locks the whole object monitor whereas synchronized block locks only the critical section for better concurrency and performance.', 88.00, 'Clear distinction between monitor scope and performance.'),
+(1, 4, 'Producer and consumer use a shared queue with wait inside a while loop and notifyAll inside synchronized block to avoid spurious wakeups.', 82.00, 'Good coverage of wait, while-loop, and notifyAll.'),
+(2, 3, 'ACID means Atomicity, Consistency, Isolation, Durability.', 48.00, 'Partial coverage: missed commit/rollback, locks, and MVCC isolation details.'),
+(2, 11, 'INNER JOIN matches rows from both tables and LEFT JOIN keeps all rows from left.', 45.00, 'Partial coverage: missed GROUP BY, HAVING, and NULL handling.'),
+(2, 12, 'Indexes make SELECT queries faster.', 42.00, 'Brief answer: missed B-Tree structure and write overhead on INSERT/UPDATE/DELETE.'),
+(3, 13, 'ArrayList uses an array with O(1) access and LinkedList uses nodes.', 55.00, 'Partial coverage: missed O(n) lookup, insertion comparison, and memory pointers.'),
+(3, 14, 'BFS uses a queue for level order traversal and DFS uses recursion or a stack.', 56.00, 'Good core idea; missed shortest path and visited set / O(V+E) complexity.'),
+(3, 15, 'Use slow and fast pointers in a loop to detect a cycle.', 45.00, 'Partial coverage: missed Floyd algorithm name and O(1) space complexity.'),
+(4, 8, 'Abstract class can have constructors and fields while interface defines a contract and supports multiple inheritance via implements.', 80.00, 'Solid explanation of contract, fields, constructors, and multiple inheritance.'),
+(4, 9, 'Overloading has different parameters at compile time while overriding replaces a parent method at runtime using dynamic dispatch.', 78.00, 'Good distinction between compile-time overloading and runtime overriding.'),
+(4, 10, 'Encapsulation uses private fields with getters and setters, while abstraction hides complex implementation details.', 76.00, 'Clear coverage of private access, getters/setters, and hiding implementation.');

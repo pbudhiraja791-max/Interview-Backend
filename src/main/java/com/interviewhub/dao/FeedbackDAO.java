@@ -476,6 +476,15 @@ public class FeedbackDAO {
                     stats.setTotalQuestions(rs.getInt(1));
                 }
             }
+
+            // AI Interview Sessions
+            try (ResultSet rs = stmt.executeQuery("SELECT COUNT(*) AS ai_count, AVG(overall_score) AS ai_avg " +
+                    "FROM ai_interview_sessions WHERE status = 'COMPLETED'")) {
+                if (rs.next()) {
+                    stats.setTotalAISessions(rs.getInt("ai_count"));
+                    stats.setAiAverageScore(rs.getDouble("ai_avg"));
+                }
+            }
         }
 
         return stats;

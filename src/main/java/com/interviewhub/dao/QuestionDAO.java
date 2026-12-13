@@ -14,8 +14,8 @@ import java.util.List;
 public class QuestionDAO {
 
     public int createQuestion(Question question) throws SQLException {
-        String sql = "INSERT INTO questions (question_text, category, difficulty, specialization, subject, expected_keywords, sample_answer, created_by) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO questions (question_text, category, difficulty, specialization, subject, job_role, expected_keywords, sample_answer, created_by) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             stmt.setString(1, question.getQuestionText());
@@ -24,20 +24,22 @@ public class QuestionDAO {
             stmt.setString(4, question.getSpecialization());
             stmt.setString(5, question.getSubject() != null && !question.getSubject().trim().isEmpty()
                     ? question.getSubject().trim() : "General");
+            stmt.setString(6, question.getJobRole() != null && !question.getJobRole().trim().isEmpty()
+                    ? question.getJobRole().trim() : "Software Engineer");
             if (question.getExpectedKeywords() != null && !question.getExpectedKeywords().trim().isEmpty()) {
-                stmt.setString(6, question.getExpectedKeywords().trim());
-            } else {
-                stmt.setNull(6, Types.VARCHAR);
-            }
-            if (question.getSampleAnswer() != null && !question.getSampleAnswer().trim().isEmpty()) {
-                stmt.setString(7, question.getSampleAnswer().trim());
+                stmt.setString(7, question.getExpectedKeywords().trim());
             } else {
                 stmt.setNull(7, Types.VARCHAR);
             }
-            if (question.getCreatedBy() != null) {
-                stmt.setInt(8, question.getCreatedBy());
+            if (question.getSampleAnswer() != null && !question.getSampleAnswer().trim().isEmpty()) {
+                stmt.setString(8, question.getSampleAnswer().trim());
             } else {
-                stmt.setNull(8, Types.INTEGER);
+                stmt.setNull(8, Types.VARCHAR);
+            }
+            if (question.getCreatedBy() != null) {
+                stmt.setInt(9, question.getCreatedBy());
+            } else {
+                stmt.setNull(9, Types.INTEGER);
             }
 
             stmt.executeUpdate();
@@ -128,8 +130,21 @@ public class QuestionDAO {
         return list;
     }
 
+    public List<String> getAvailableJobRoles() throws SQLException {
+        List<String> roles = new ArrayList<>();
+        String sql = "SELECT DISTINCT job_role FROM questions WHERE job_role IS NOT NULL AND TRIM(job_role) <> '' AND job_role <> 'All Roles' ORDER BY job_role ASC";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                roles.add(rs.getString("job_role"));
+            }
+        }
+        return roles;
+    }
+
     public boolean updateQuestion(Question question) throws SQLException {
-        String sql = "UPDATE questions SET question_text = ?, category = ?, difficulty = ?, specialization = ?, subject = ?, expected_keywords = ?, sample_answer = ? WHERE question_id = ?";
+        String sql = "UPDATE questions SET question_text = ?, category = ?, difficulty = ?, specialization = ?, subject = ?, job_role = ?, expected_keywords = ?, sample_answer = ? WHERE question_id = ?";
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, question.getQuestionText());
@@ -137,9 +152,10 @@ public class QuestionDAO {
             stmt.setString(3, question.getDifficulty());
             stmt.setString(4, question.getSpecialization());
             stmt.setString(5, question.getSubject() != null ? question.getSubject() : "General");
-            stmt.setString(6, question.getExpectedKeywords());
-            stmt.setString(7, question.getSampleAnswer());
-            stmt.setInt(8, question.getQuestionId());
+            stmt.setString(6, question.getJobRole() != null ? question.getJobRole() : "Software Engineer");
+            stmt.setString(7, question.getExpectedKeywords());
+            stmt.setString(8, question.getSampleAnswer());
+            stmt.setInt(9, question.getQuestionId());
             return stmt.executeUpdate() > 0;
         }
     }
@@ -164,6 +180,7 @@ public class QuestionDAO {
                 rs.getString("difficulty"),
                 rs.getString("specialization"),
                 rs.getString("subject"),
+                rs.getString("job_role"),
                 rs.getString("expected_keywords"),
                 rs.getString("sample_answer"),
                 createdBy

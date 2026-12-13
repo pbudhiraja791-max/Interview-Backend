@@ -17,6 +17,8 @@ public class SystemStatistics {
     private int totalPlacementDrives;
     private int totalApplications;
     private int totalQuestions;
+    private int totalAISessions;
+    private double aiAverageScore;
 
     public SystemStatistics() {
     }
@@ -109,6 +111,22 @@ public class SystemStatistics {
         this.totalQuestions = totalQuestions;
     }
 
+    public int getTotalAISessions() {
+        return totalAISessions;
+    }
+
+    public void setTotalAISessions(int totalAISessions) {
+        this.totalAISessions = totalAISessions;
+    }
+
+    public double getAiAverageScore() {
+        return aiAverageScore;
+    }
+
+    public void setAiAverageScore(double aiAverageScore) {
+        this.aiAverageScore = aiAverageScore;
+    }
+
     public String toFormattedReport() {
         StringBuilder sb = new StringBuilder();
         sb.append("==============================================================\n");
@@ -116,7 +134,10 @@ public class SystemStatistics {
         sb.append("==============================================================\n");
         sb.append(String.format("Total Registered Users     : %d\n", totalUsers));
         sb.append(String.format("  - Candidates             : %d\n", totalCandidates));
-        sb.append(String.format("  - Interviewers           : %d\n", totalInterviewers));
+        sb.append(String.format("  - Legacy Interviewers    : %d\n", totalInterviewers));
+        sb.append("--------------------------------------------------------------\n");
+        sb.append(String.format("AI Interview Sessions      : %d\n", totalAISessions));
+        sb.append(String.format("AI Average Score           : %.2f / 100.00\n", aiAverageScore));
         sb.append("--------------------------------------------------------------\n");
         sb.append(String.format("Total Interviews Recorded  : %d\n", totalInterviews));
         sb.append(String.format("  - Completed Interviews   : %d\n", totalCompletedInterviews));

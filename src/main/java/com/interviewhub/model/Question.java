@@ -12,21 +12,29 @@ public class Question {
     private String difficulty; // EASY, MEDIUM, HARD
     private String specialization;
     private String subject; // e.g., Java, SQL, DSA, OOP, HR
+    private String jobRole; // e.g., Backend Developer, Software Engineer, All Roles
     private String expectedKeywords; // Comma-separated evaluation keywords
     private String sampleAnswer;
     private Integer createdBy;
 
     public Question() {
         this.subject = "General";
+        this.jobRole = "Software Engineer";
     }
 
     public Question(int questionId, String questionText, String category,
                     String difficulty, String specialization, Integer createdBy) {
-        this(questionId, questionText, category, difficulty, specialization, "General", null, null, createdBy);
+        this(questionId, questionText, category, difficulty, specialization, "General", "Software Engineer", null, null, createdBy);
     }
 
     public Question(int questionId, String questionText, String category,
                     String difficulty, String specialization, String subject,
+                    String expectedKeywords, String sampleAnswer, Integer createdBy) {
+        this(questionId, questionText, category, difficulty, specialization, subject, "Software Engineer", expectedKeywords, sampleAnswer, createdBy);
+    }
+
+    public Question(int questionId, String questionText, String category,
+                    String difficulty, String specialization, String subject, String jobRole,
                     String expectedKeywords, String sampleAnswer, Integer createdBy) {
         this.questionId = questionId;
         this.questionText = questionText;
@@ -34,6 +42,7 @@ public class Question {
         this.difficulty = difficulty;
         this.specialization = specialization;
         this.subject = (subject != null && !subject.trim().isEmpty()) ? subject.trim() : "General";
+        this.jobRole = (jobRole != null && !jobRole.trim().isEmpty()) ? jobRole.trim() : "Software Engineer";
         this.expectedKeywords = expectedKeywords;
         this.sampleAnswer = sampleAnswer;
         this.createdBy = createdBy;
@@ -85,6 +94,14 @@ public class Question {
 
     public void setSubject(String subject) {
         this.subject = (subject != null && !subject.trim().isEmpty()) ? subject.trim() : "General";
+    }
+
+    public String getJobRole() {
+        return jobRole;
+    }
+
+    public void setJobRole(String jobRole) {
+        this.jobRole = (jobRole != null && !jobRole.trim().isEmpty()) ? jobRole.trim() : "Software Engineer";
     }
 
     public String getExpectedKeywords() {

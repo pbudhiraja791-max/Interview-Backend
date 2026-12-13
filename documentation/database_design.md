@@ -7,20 +7,26 @@ erDiagram
     USERS ||--o| CANDIDATES : "one-to-one (profile)"
     USERS ||--o| INTERVIEWERS : "one-to-one (profile)"
     USERS ||--o{ QUESTIONS : "creates"
-    
+
     COMPANIES ||--o{ PLACEMENT_DRIVES : "sponsors"
     CANDIDATES ||--o{ APPLICATIONS : "submits"
     PLACEMENT_DRIVES ||--o{ APPLICATIONS : "receives"
-    
+
     CANDIDATES ||--o{ INTERVIEW_REQUESTS : "requests"
     INTERVIEWERS ||--o{ INTERVIEW_REQUESTS : "receives"
-    
+
     CANDIDATES ||--o{ INTERVIEWS : "attends"
     INTERVIEWERS ||--o{ INTERVIEWS : "conducts"
     INTERVIEW_REQUESTS ||--o| INTERVIEWS : "originates"
-    
+
     INTERVIEWS ||--|| INTERVIEW_FEEDBACK : "has evaluation"
     INTERVIEW_FEEDBACK ||--|{ SKILL_SCORES : "contains rubric scores"
+
+    CANDIDATES ||--o{ MOCK_INTERVIEWS : "practices"
+    MOCK_INTERVIEWS ||--|{ MOCK_INTERVIEW_ANSWERS : "records answers"
+    QUESTIONS ||--o{ MOCK_INTERVIEW_ANSWERS : "evaluated in"
+
+    CANDIDATES ||--o{ SKILL_ANALYSIS : "tracks skill gaps"
 
     USERS {
         int user_id PK
@@ -107,6 +113,9 @@ erDiagram
         string category
         string difficulty
         string specialization
+        string subject
+        text expected_keywords
+        text sample_answer
         int created_by FK
     }
 
@@ -125,38 +134,90 @@ erDiagram
         string skill_name
         decimal score
     }
+
+    MOCK_INTERVIEWS {
+        int mock_interview_id PK
+        int candidate_id FK
+        string subject
+        string difficulty
+        int total_questions
+        decimal overall_score
+        string status
+        timestamp started_at
+        timestamp completed_at
+    }
+
+    MOCK_INTERVIEW_ANSWERS {
+        int answer_id PK
+        int mock_interview_id FK
+        int question_id FK
+        text candidate_answer
+        decimal score_awarded
+        string evaluation_notes
+        timestamp answered_at
+    }
+
+    SKILL_ANALYSIS {
+        int analysis_id PK
+        int candidate_id FK
+        string skill_name
+        decimal average_score
+        decimal first_score
+        decimal latest_score
+        int attempt_count
+        decimal trend_delta
+        string proficiency_level
+        string data_source
+        string recommendation_text
+        timestamp last_analyzed_at
+    }
 ```
 
 ---
 
-## 2. Relational Schema Details & Normalization
+## 2. Table Catalog & Purpose (14 Normalized Tables)
 
-The database adheres strictly to **Third Normal Form (3NF)**:
-1. **1NF**: Every column contains atomic values, each table has a primary key, and repeating groups are eliminated.
-2. **2NF**: All non-key attributes are fully functionally dependent on the entire primary key.
-3. **3NF**: There are no transitive dependencies; non-key attributes depend only on the primary key.
-
-### Key Constraints & Integrity Rules
-- **Unique Constraints**:
-  - `users(email)` ensures unique user accounts.
-  - `candidates(student_id)` and `candidates(user_id)` prevent duplicate student profiles.
-  - `applications(candidate_id, drive_id)` prevents redundant applications to the same drive.
-  - `interviews(request_id)` ensures a one-to-one link from a request to an interview.
-- **Check Constraints**:
-  - `cgpa >= 0.00 AND cgpa <= 10.00`
-  - `overall_score >= 0.00 AND overall_score <= 100.00`
-  - `score >= 0.00 AND score <= 100.00` on individual skill rubrics.
-- **Foreign Keys**:
-  - Cascade deletes on user profiles ensure orphaned records are not left behind.
-  - Set null rules on audit fields (e.g. `questions.created_by`) ensure content remains if an admin is deleted.
+| # | Table Name | Primary Key | Foreign Keys | Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | `users` | `user_id` | — | Core authentication, PBKDF2 hash/salt credentials, role (`ADMIN`, `CANDIDATE`, `INTERVIEWER`), and account status. |
+| 2 | `candidates` | `candidate_id` | `user_id -> users(user_id)` | Academic and specialization profile for student candidates (`student_id`, `department`, `cgpa`, `graduation_year`). |
+| 3 | `interviewers` | `interviewer_id` | `user_id -> users(user_id)` | Professional profile for industry/HR interviewers (`expertise`, `experience_years`, `organization`). |
+| 4 | `companies` | `company_id` | — | Campus placement partner companies. |
+| 5 | `placement_drives` | `drive_id` | `company_id -> companies(company_id)` | Campus recruitment drives with CGPA and department eligibility rules. |
+| 6 | `applications` | `application_id` | `candidate_id -> candidates`, `drive_id -> placement_drives` | Tracks student applications and shortlisting/selection status. |
+| 7 | `questions` | `question_id` | `created_by -> users(user_id)` | Shared Technical & HR question bank, categorized by `subject` (`Java`, `SQL`, `DSA`, `OOP`, `HR`), `expected_keywords`, and `sample_answer`. |
+| 8 | `interview_requests` | `request_id` | `candidate_id -> candidates`, `interviewer_id -> interviewers` | Candidate requests for scheduled live interviews (`PENDING`, `ACCEPTED`, `REJECTED`, `CANCELLED`). |
+| 9 | `interviews` | `interview_id` | `candidate_id`, `interviewer_id`, `request_id` | Confirmed scheduled, completed, or cancelled live interview sessions and final overall scores. |
+| 10 | `interview_feedback` | `feedback_id` | `interview_id -> interviews`, `interviewer_id -> interviewers` | Written qualitative feedback and overall score submitted by interviewers. |
+| 11 | `skill_scores` | `skill_score_id` | `feedback_id -> interview_feedback(feedback_id)` | Granular per-skill rubric ratings (`0.00–100.00`) linked to each live feedback record. |
+| 12 | `mock_interviews` | `mock_interview_id` | `candidate_id -> candidates(candidate_id)` | Independent candidate self-practice sessions filtered by subject and difficulty. |
+| 13 | `mock_interview_answers` | `answer_id` | `mock_interview_id -> mock_interviews`, `question_id -> questions` | Per-question candidate responses, rubric scores, and automated evaluation feedback. |
+| 14 | `skill_analysis` | `analysis_id` | `candidate_id -> candidates(candidate_id)` | Persisted skill-wise averages, first-to-latest progression deltas, proficiency tiers (`STRONG`/`MODERATE`/`WEAK`), and improvement recommendations. |
 
 ---
 
-## 3. Database Transactions (ACID Compliance)
-In `FeedbackDAO.submitEvaluationTransaction()`:
-1. `conn.setAutoCommit(false)` initiates an atomic transaction block.
-2. Step A: Insert `interview_feedback` row.
-3. Step B: Insert batch of `skill_scores` using PreparedStatement batch execution.
-4. Step C: Update `interviews` row with status `COMPLETED` and overall score.
-5. `conn.commit()` commits all changes atomically.
-6. If any step fails, `conn.rollback()` restores the database state, preventing partial evaluation writes.
+## 3. Relational Normalization & Integrity Rules
+
+The database adheres strictly to **Third Normal Form (3NF)**:
+1. **1NF**: Atomic column values, surrogate primary keys, and zero repeating groups.
+2. **2NF**: Non-key columns depend entirely on each table's full primary key.
+3. **3NF**: No transitive dependencies (`users` stores identity/auth; `candidates` and `interviewers` hold role-specific details; `skill_scores` and `mock_interview_answers` factor out multi-valued details).
+
+### Key Constraints
+- **Unique Constraints**: `users(email)`, `candidates(student_id)`, `candidates(user_id)`, `applications(candidate_id, drive_id)`, `interviews(request_id)`, `interview_feedback(interview_id)`, and `skill_analysis(candidate_id, skill_name)`.
+- **Check Constraints**: `cgpa` in `[0.00, 10.00]`, scores (`overall_score`, `score`, `score_awarded`, `average_score`) in `[0.00, 100.00]`, `total_questions > 0`, `attempt_count > 0`.
+- **Referential Actions**: `ON DELETE CASCADE` on profile, feedback, mock session, and skill analysis child tables; `ON DELETE SET NULL` on `questions(created_by)` and `interviews(request_id)`.
+
+---
+
+## 4. Database Transactions (ACID Compliance)
+
+1. **`FeedbackDAO.submitEvaluationTransaction()`**: Inserts `interview_feedback`, batch-inserts `skill_scores`, and updates `interviews` (`COMPLETED` + `overall_score`) inside one atomic transaction with `rollback()` on error.
+2. **`MockInterviewDAO.saveCompletedMockInterviewTransaction()`**: Inserts `mock_interviews` and batch-inserts all `mock_interview_answers` inside a single transaction.
+3. **`SkillAnalysisDAO.saveOrUpdateCandidateAnalysis()`**: Batch-upserts all `skill_analysis` snapshots for a candidate atomically using `ON DUPLICATE KEY UPDATE`.
+
+---
+
+## 5. Presentation Demo Queries
+
+Open [demo_queries.sql](../database/demo_queries.sql) directly in **MySQL Workbench** to run live demonstration queries for every table and feature.

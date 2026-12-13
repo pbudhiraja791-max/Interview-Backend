@@ -4,6 +4,7 @@ import com.interviewhub.dao.CandidateDAO;
 import com.interviewhub.dao.FeedbackDAO;
 import com.interviewhub.dao.MockInterviewDAO;
 import com.interviewhub.dao.QuestionDAO;
+import com.interviewhub.dao.SkillAnalysisDAO;
 import com.interviewhub.model.Candidate;
 import com.interviewhub.model.Question;
 import com.interviewhub.model.SkillGapReport;
@@ -27,6 +28,7 @@ public class SkillGapService {
     private final FeedbackDAO feedbackDAO = new FeedbackDAO();
     private final MockInterviewDAO mockInterviewDAO = new MockInterviewDAO();
     private final QuestionDAO questionDAO = new QuestionDAO();
+    private final SkillAnalysisDAO skillAnalysisDAO = new SkillAnalysisDAO();
 
     public SkillGapReport analyzeCandidateSkillGaps(int candidateId) throws SQLException {
         Candidate candidate = candidateDAO.getCandidateById(candidateId);
@@ -36,7 +38,11 @@ public class SkillGapService {
         Map<String, List<Double>> mockTrends = mockInterviewDAO.getChronologicalSubjectScores(candidateId);
         List<Question> questionBank = questionDAO.getAllQuestions();
 
-        return buildReport(candidateId, name, liveTrends, mockTrends, questionBank);
+        SkillGapReport report = buildReport(candidateId, name, liveTrends, mockTrends, questionBank);
+        if (!report.getAllSubjects().isEmpty()) {
+            skillAnalysisDAO.saveOrUpdateCandidateAnalysis(candidateId, report.getAllSubjects());
+        }
+        return report;
     }
 
     /**

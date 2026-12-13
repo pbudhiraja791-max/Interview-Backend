@@ -127,7 +127,8 @@ INSERT INTO interview_requests (request_id, candidate_id, interviewer_id, interv
 (8, 4, 1, 'TECHNICAL', '2025-03-10', '10:00:00', 'ACCEPTED'),
 (9, 5, 2, 'HR', '2025-03-15', '14:00:00', 'ACCEPTED'),
 (10, 2, 1, 'TECHNICAL', '2025-03-18', '15:00:00', 'ACCEPTED'),
-(11, 2, 3, 'TECHNICAL', '2025-03-20', '15:30:00', 'PENDING');
+(11, 2, 3, 'TECHNICAL', '2025-03-20', '15:30:00', 'PENDING'),
+(12, 4, 3, 'TECHNICAL', '2026-12-20', '11:00:00', 'ACCEPTED');
 
 -- 9. Insert Interviews
 -- Rahul Sharma (candidate 1): 4 interviews showing clear progression 55 -> 68 -> 78 -> 90
@@ -145,7 +146,8 @@ INSERT INTO interviews (interview_id, candidate_id, interviewer_id, request_id, 
 (7, 3, 2, 7, 'HR',        '2025-03-05', '11:00:00', 'COMPLETED', 80.00),
 (8, 4, 1, 8, 'TECHNICAL', '2025-03-10', '10:00:00', 'COMPLETED', 85.00),
 (9, 5, 2, 9, 'HR',        '2025-03-15', '14:00:00', 'COMPLETED', 70.00),
-(10,2, 1, 10, 'TECHNICAL', '2025-03-18', '15:00:00', 'COMPLETED', 92.00);
+(10,2, 1, 10, 'TECHNICAL', '2025-03-18', '15:00:00', 'COMPLETED', 92.00),
+(11,4, 3, 12, 'TECHNICAL', '2026-12-20', '11:00:00', 'SCHEDULED', NULL);
 
 -- 10. Insert Feedback
 INSERT INTO interview_feedback (feedback_id, interview_id, interviewer_id, feedback_text, overall_score, submitted_at) VALUES
@@ -271,3 +273,12 @@ INSERT INTO mock_interview_answers (mock_interview_id, question_id, candidate_an
 (4, 8, 'Abstract class can have constructors and fields while interface defines a contract and supports multiple inheritance via implements.', 80.00, 'Solid explanation of contract, fields, constructors, and multiple inheritance.'),
 (4, 9, 'Overloading has different parameters at compile time while overriding replaces a parent method at runtime using dynamic dispatch.', 78.00, 'Good distinction between compile-time overloading and runtime overriding.'),
 (4, 10, 'Encapsulation uses private fields with getters and setters, while abstraction hides complex implementation details.', 76.00, 'Clear coverage of private access, getters/setters, and hiding implementation.');
+
+-- 13. Insert Sample Skill Analysis Snapshots (Computed Skill-wise Gaps & Recommendations)
+INSERT INTO skill_analysis (candidate_id, skill_name, average_score, first_score, latest_score, attempt_count, trend_delta, proficiency_level, data_source, recommendation_text) VALUES
+(1, 'Java',                 86.67, 86.67, 86.67, 1,  0.00, 'STRONG',   'Mock', 'Strong mastery in Java; challenge yourself with HARD concurrency mock sessions.'),
+(1, 'SQL',                  45.00, 45.00, 45.00, 1,  0.00, 'WEAK',     'Mock', 'PRIORITY FOCUS [SQL - 45.0%]: Practice ACID properties, JOINs, GROUP BY, and B-Tree indexing.'),
+(1, 'DSA',                  52.00, 52.00, 52.00, 1,  0.00, 'WEAK',     'Mock', 'PRIORITY FOCUS [DSA - 52.0%]: Practice BFS/DFS, cycle detection, and complexity analysis.'),
+(1, 'Technical Knowledge',  70.50, 50.00, 92.00, 4, 42.00, 'MODERATE', 'Live', 'Strong upward progression (+42.0 pts); maintain momentum above 75%.'),
+(1, 'Problem Solving',      72.50, 55.00, 90.00, 4, 35.00, 'MODERATE', 'Live', 'Consistent improvement (+35.0 pts); practice medium/hard algorithmic problems.'),
+(3, 'OOP',                  78.00, 78.00, 78.00, 1,  0.00, 'STRONG',   'Mock', 'Strong foundation in abstraction, inheritance, and polymorphism.');

@@ -12,6 +12,7 @@ COLLATE utf8mb4_unicode_ci;
 USE interviewhub_db;
 
 -- Drop child tables first to respect foreign keys
+DROP TABLE IF EXISTS skill_analysis;
 DROP TABLE IF EXISTS mock_interview_answers;
 DROP TABLE IF EXISTS mock_interviews;
 DROP TABLE IF EXISTS skill_scores;
@@ -203,4 +204,23 @@ CREATE TABLE mock_interview_answers (
     CONSTRAINT fk_mock_ans_session FOREIGN KEY (mock_interview_id) REFERENCES mock_interviews(mock_interview_id) ON DELETE CASCADE,
     CONSTRAINT fk_mock_ans_question FOREIGN KEY (question_id) REFERENCES questions(question_id) ON DELETE CASCADE,
     INDEX idx_mock_ans_session (mock_interview_id)
+) ENGINE=InnoDB;
+
+-- 14. Skill Analysis Table (Persisted skill-wise performance and gap classification per candidate)
+CREATE TABLE skill_analysis (
+    analysis_id INT AUTO_INCREMENT PRIMARY KEY,
+    candidate_id INT NOT NULL,
+    skill_name VARCHAR(100) NOT NULL,
+    average_score DECIMAL(5, 2) NOT NULL CHECK (average_score >= 0.00 AND average_score <= 100.00),
+    first_score DECIMAL(5, 2) NOT NULL CHECK (first_score >= 0.00 AND first_score <= 100.00),
+    latest_score DECIMAL(5, 2) NOT NULL CHECK (latest_score >= 0.00 AND latest_score <= 100.00),
+    attempt_count INT NOT NULL DEFAULT 1 CHECK (attempt_count > 0),
+    trend_delta DECIMAL(6, 2) NOT NULL DEFAULT 0.00,
+    proficiency_level ENUM('STRONG', 'MODERATE', 'WEAK') NOT NULL,
+    data_source VARCHAR(50) NOT NULL DEFAULT 'Live',
+    recommendation_text VARCHAR(500) NULL,
+    last_analyzed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_skill_analysis_candidate FOREIGN KEY (candidate_id) REFERENCES candidates(candidate_id) ON DELETE CASCADE,
+    CONSTRAINT uq_candidate_skill UNIQUE (candidate_id, skill_name),
+    INDEX idx_skill_analysis_level (proficiency_level)
 ) ENGINE=InnoDB;

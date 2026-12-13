@@ -73,6 +73,24 @@ CREATE TABLE IF NOT EXISTS mock_interview_answers (
     INDEX idx_mock_ans_session (mock_interview_id)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS skill_analysis (
+    analysis_id INT AUTO_INCREMENT PRIMARY KEY,
+    candidate_id INT NOT NULL,
+    skill_name VARCHAR(100) NOT NULL,
+    average_score DECIMAL(5, 2) NOT NULL CHECK (average_score >= 0.00 AND average_score <= 100.00),
+    first_score DECIMAL(5, 2) NOT NULL CHECK (first_score >= 0.00 AND first_score <= 100.00),
+    latest_score DECIMAL(5, 2) NOT NULL CHECK (latest_score >= 0.00 AND latest_score <= 100.00),
+    attempt_count INT NOT NULL DEFAULT 1 CHECK (attempt_count > 0),
+    trend_delta DECIMAL(6, 2) NOT NULL DEFAULT 0.00,
+    proficiency_level ENUM('STRONG', 'MODERATE', 'WEAK') NOT NULL,
+    data_source VARCHAR(50) NOT NULL DEFAULT 'Live',
+    recommendation_text VARCHAR(500) NULL,
+    last_analyzed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_skill_analysis_candidate FOREIGN KEY (candidate_id) REFERENCES candidates(candidate_id) ON DELETE CASCADE,
+    CONSTRAINT uq_candidate_skill UNIQUE (candidate_id, skill_name),
+    INDEX idx_skill_analysis_level (proficiency_level)
+) ENGINE=InnoDB;
+
 -- 3. Populate metadata on existing seeded questions (where not yet set)
 UPDATE questions SET subject = 'Java',
     expected_keywords = 'hashCode,equals,bucket,array,linked list,tree,red-black,collision,load factor',
@@ -157,3 +175,79 @@ SELECT 'Explain how to detect a cycle in a singly linked list in O(1) extra spac
        'floyd,tortoise,hare,slow,fast,pointer,O(1),meet',
        'Use Floyd cycle detection (Tortoise and Hare): move a slow pointer by 1 step and a fast pointer by 2 steps. If there is a cycle, they will eventually meet inside the loop in O(n) time and O(1) space.', 1
 WHERE NOT EXISTS (SELECT 1 FROM questions WHERE subject = 'DSA' AND question_text LIKE '%detect a cycle%');
+
+-- 5. Non-destructively seed demonstration mock interview attempts if mock_interviews is empty
+SET @mock_cnt = (SELECT COUNT(*) FROM mock_interviews);
+
+INSERT INTO mock_interviews (candidate_id, subject, difficulty, total_questions, overall_score, status, started_at, completed_at)
+SELECT 1, 'Java', 'ALL', 3, 86.67, 'COMPLETED', '2025-02-10 10:00:00', '2025-02-10 10:15:00'
+WHERE @mock_cnt = 0 AND EXISTS (SELECT 1 FROM candidates WHERE candidate_id = 1);
+
+INSERT INTO mock_interviews (candidate_id, subject, difficulty, total_questions, overall_score, status, started_at, completed_at)
+SELECT 1, 'SQL', 'ALL', 3, 45.00, 'COMPLETED', '2025-02-12 14:00:00', '2025-02-12 14:12:00'
+WHERE @mock_cnt = 0 AND EXISTS (SELECT 1 FROM candidates WHERE candidate_id = 1);
+
+INSERT INTO mock_interviews (candidate_id, subject, difficulty, total_questions, overall_score, status, started_at, completed_at)
+SELECT 1, 'DSA', 'ALL', 3, 52.00, 'COMPLETED', '2025-02-14 16:00:00', '2025-02-14 16:18:00'
+WHERE @mock_cnt = 0 AND EXISTS (SELECT 1 FROM candidates WHERE candidate_id = 1);
+
+INSERT INTO mock_interviews (candidate_id, subject, difficulty, total_questions, overall_score, status, started_at, completed_at)
+SELECT 3, 'OOP', 'ALL', 3, 78.00, 'COMPLETED', '2025-02-16 11:00:00', '2025-02-16 11:14:00'
+WHERE @mock_cnt = 0 AND EXISTS (SELECT 1 FROM candidates WHERE candidate_id = 3);
+
+-- Seed mock answers matching the newly inserted mock sessions when mock_interview_answers is empty
+SET @mock_ans_cnt = (SELECT COUNT(*) FROM mock_interview_answers);
+
+INSERT INTO mock_interview_answers (mock_interview_id, question_id, candidate_answer, score_awarded, evaluation_notes)
+SELECT m.mock_interview_id, q.question_id,
+       'HashMap computes hashCode to map keys into array buckets and resolves collisions using a linked list or red-black tree with equals.',
+       90.00, 'Strong coverage of core keywords (hashCode, bucket, collision, tree, equals).'
+FROM mock_interviews m
+JOIN questions q ON q.subject = 'Java' AND q.question_text LIKE '%HashMap%'
+WHERE @mock_ans_cnt = 0 AND m.candidate_id = 1 AND m.subject = 'Java'
+LIMIT 1;
+
+INSERT INTO mock_interview_answers (mock_interview_id, question_id, candidate_answer, score_awarded, evaluation_notes)
+SELECT m.mock_interview_id, q.question_id,
+       'ACID stands for Atomicity, Consistency, Isolation, Durability.',
+       45.00, 'Partial coverage: missed commit/rollback, locks, and MVCC isolation details.'
+FROM mock_interviews m
+JOIN questions q ON q.subject = 'SQL' AND q.question_text LIKE '%ACID%'
+WHERE @mock_ans_cnt = 0 AND m.candidate_id = 1 AND m.subject = 'SQL'
+LIMIT 1;
+
+INSERT INTO mock_interview_answers (mock_interview_id, question_id, candidate_answer, score_awarded, evaluation_notes)
+SELECT m.mock_interview_id, q.question_id,
+       'ArrayList uses an array with O(1) access and LinkedList uses nodes.',
+       52.00, 'Partial coverage: missed O(n) lookup, insertion comparison, and memory pointers.'
+FROM mock_interviews m
+JOIN questions q ON q.subject = 'DSA' AND q.question_text LIKE '%ArrayList%'
+WHERE @mock_ans_cnt = 0 AND m.candidate_id = 1 AND m.subject = 'DSA'
+LIMIT 1;
+
+INSERT INTO mock_interview_answers (mock_interview_id, question_id, candidate_answer, score_awarded, evaluation_notes)
+SELECT m.mock_interview_id, q.question_id,
+       'Abstract class can have constructors and fields while interface defines a contract and supports multiple inheritance.',
+       78.00, 'Solid explanation of contract, fields, constructors, and multiple inheritance.'
+FROM mock_interviews m
+JOIN questions q ON q.subject = 'OOP' AND q.question_text LIKE '%abstract class%'
+WHERE @mock_ans_cnt = 0 AND m.candidate_id = 3 AND m.subject = 'OOP'
+LIMIT 1;
+
+-- 6. Seed demonstration skill_analysis rows if empty
+INSERT IGNORE INTO skill_analysis (candidate_id, skill_name, average_score, first_score, latest_score, attempt_count, trend_delta, proficiency_level, data_source, recommendation_text)
+SELECT 1, 'Java', 86.67, 86.67, 86.67, 1, 0.00, 'STRONG', 'Mock', 'Strong mastery in Java; challenge yourself with HARD concurrency mock sessions.'
+WHERE EXISTS (SELECT 1 FROM candidates WHERE candidate_id = 1);
+
+INSERT IGNORE INTO skill_analysis (candidate_id, skill_name, average_score, first_score, latest_score, attempt_count, trend_delta, proficiency_level, data_source, recommendation_text)
+SELECT 1, 'SQL', 45.00, 45.00, 45.00, 1, 0.00, 'WEAK', 'Mock', 'PRIORITY FOCUS [SQL - 45.0%]: Practice ACID properties, JOINs, GROUP BY, and B-Tree indexing.'
+WHERE EXISTS (SELECT 1 FROM candidates WHERE candidate_id = 1);
+
+INSERT IGNORE INTO skill_analysis (candidate_id, skill_name, average_score, first_score, latest_score, attempt_count, trend_delta, proficiency_level, data_source, recommendation_text)
+SELECT 1, 'DSA', 52.00, 52.00, 52.00, 1, 0.00, 'WEAK', 'Mock', 'PRIORITY FOCUS [DSA - 52.0%]: Practice BFS/DFS, cycle detection, and complexity analysis.'
+WHERE EXISTS (SELECT 1 FROM candidates WHERE candidate_id = 1);
+
+INSERT IGNORE INTO skill_analysis (candidate_id, skill_name, average_score, first_score, latest_score, attempt_count, trend_delta, proficiency_level, data_source, recommendation_text)
+SELECT 3, 'OOP', 78.00, 78.00, 78.00, 1, 0.00, 'STRONG', 'Mock', 'Strong foundation in abstraction, inheritance, and polymorphism.'
+WHERE EXISTS (SELECT 1 FROM candidates WHERE candidate_id = 3);
+

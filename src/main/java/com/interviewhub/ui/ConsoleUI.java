@@ -434,14 +434,9 @@ public class ConsoleUI {
                 for (AIInterviewSession s : aiSessions) {
                     String timeStr = formatTimestamp(s.getCompletedAt() != null ? s.getCompletedAt() : s.getStartedAt());
                     System.out.printf("  AI Session #%-3d | Role: %-18s | Skills: %-18s | Score: %6.2f / 100 | Time: %s%n",
-                            s.getSessionId(), safeText(s.getJobRole(), "N/A"), safeText(s.getTargetSkills(), "N/A"),
+                            s.getSessionId(), truncateText(safeText(s.getJobRole(), "N/A"), 18),
+                            truncateText(safeText(s.getTargetSkills(), "N/A"), 18),
                             s.getOverallScore() != null ? s.getOverallScore() : 0.0, timeStr);
-                    System.out.printf("     Engine: %-8s | Qs: %-2d | Strengths: %s%n",
-                            safeText(s.getEvaluationMode(), "LOCAL_AI"), s.getTotalQuestions(),
-                            truncateText(s.getStrengthsSummary(), 70));
-                    System.out.printf("     Focus Areas: %s | Summary: %s%n",
-                            truncateText(s.getWeaknessesSummary(), 45),
-                            truncateText(s.getDetailedFeedback(), 65));
                 }
                 System.out.println();
             } else {

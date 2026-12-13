@@ -115,7 +115,18 @@ public class PlacementDrive implements Eligible {
                 "All".equalsIgnoreCase(this.eligibleDepartment)) {
             return true;
         }
-        return this.eligibleDepartment.equalsIgnoreCase(student.getDepartment());
+        String driveDept = normalizeDepartment(this.eligibleDepartment);
+        String studentDept = normalizeDepartment(student.getDepartment());
+        return driveDept.equalsIgnoreCase(studentDept);
+    }
+
+    private String normalizeDepartment(String dept) {
+        if (dept == null) return "";
+        String d = dept.trim().toLowerCase();
+        if ("cse".equals(d) || "cs".equals(d)) return "computer science";
+        if ("it".equals(d)) return "information technology";
+        if ("ece".equals(d)) return "electronics and communication";
+        return d;
     }
 
     @Override

@@ -304,6 +304,12 @@ CREATE TABLE IF NOT EXISTS ai_interview_answers (
 UPDATE questions SET job_role = 'Backend Developer' WHERE subject IN ('Java', 'SQL') AND job_role = 'Software Engineer';
 UPDATE questions SET job_role = 'All Roles' WHERE subject = 'HR' AND job_role = 'Software Engineer';
 
+-- Refresh expired sample placement drive deadlines so candidates can apply during demos
+UPDATE placement_drives SET drive_name = 'Google Summer SWE Drive 2027', application_deadline = '2027-06-30' WHERE drive_id = 1 AND application_deadline < CURDATE();
+UPDATE placement_drives SET application_deadline = '2027-05-31' WHERE drive_id = 2 AND application_deadline < CURDATE();
+UPDATE placement_drives SET application_deadline = '2027-07-15' WHERE drive_id = 3 AND application_deadline < CURDATE();
+UPDATE placement_drives SET application_deadline = '2027-08-01' WHERE drive_id = 4 AND application_deadline < CURDATE();
+
 -- Seed sample AI interview session if ai_interview_sessions is empty
 SET @ai_cnt = (SELECT COUNT(*) FROM ai_interview_sessions);
 

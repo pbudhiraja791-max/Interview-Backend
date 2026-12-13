@@ -52,10 +52,10 @@ INSERT INTO companies (company_id, company_name, industry, location) VALUES
 
 -- 5. Insert Placement Drives
 INSERT INTO placement_drives (drive_id, company_id, drive_name, eligibility_cgpa, eligible_department, application_deadline, status) VALUES
-(1, 1, 'Google Summer SWE Drive 2025', 8.50, 'Computer Science', '2025-06-30', 'OPEN'),
-(2, 2, 'Microsoft Software Engineer Graduate Program', 8.00, 'Computer Science', '2025-05-31', 'OPEN'),
-(3, 3, 'Amazon Cloud Support Associate Drive', 7.50, 'Information Technology', '2025-07-15', 'OPEN'),
-(4, 4, 'TCS Digital National Qualifier Test (NQT)', 6.50, 'All Engineering', '2025-08-01', 'OPEN');
+(1, 1, 'Google Summer SWE Drive 2027', 8.50, 'Computer Science', '2027-06-30', 'OPEN'),
+(2, 2, 'Microsoft Software Engineer Graduate Program', 8.00, 'Computer Science', '2027-05-31', 'OPEN'),
+(3, 3, 'Amazon Cloud Support Associate Drive', 7.50, 'Information Technology', '2027-07-15', 'OPEN'),
+(4, 4, 'TCS Digital National Qualifier Test (NQT)', 6.50, 'All Engineering', '2027-08-01', 'OPEN');
 
 -- 6. Insert Applications
 INSERT INTO applications (application_id, candidate_id, drive_id, application_date, application_status) VALUES

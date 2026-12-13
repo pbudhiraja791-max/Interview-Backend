@@ -54,7 +54,7 @@ echo.
 echo [3/3] Generating src\main\resources\database.properties...
 (
     echo # Auto-generated InterviewHub Database Configuration
-    echo db.url=jdbc:mysql://localhost:3306/interviewhub_db?useSSL=false^&allowPublicKeyRetrieval=true^&serverTimezone=UTC
+    echo db.url=jdbc:mysql://localhost:3306/interviewhub_db?useSSL=false^&allowPublicKeyRetrieval=true^&connectionTimeZone=LOCAL
     echo db.user=root
     echo db.password=%MYSQL_PASS%
 ) > src\main\resources\database.properties

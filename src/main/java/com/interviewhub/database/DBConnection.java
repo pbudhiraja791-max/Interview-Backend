@@ -20,7 +20,7 @@ public class DBConnection {
         "src/main/resources/database.properties",
         "database.properties"
     };
-    private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/interviewhub_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+    private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/interviewhub_db?useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=LOCAL";
     private static final String DEFAULT_USER = "root";
     private static final String DEFAULT_PASS = "";
 

@@ -35,7 +35,7 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "[3/3] Writing src\main\resources\database.properties..." -ForegroundColor Yellow
 $props = @"
 # Auto-generated InterviewHub Database Configuration
-db.url=jdbc:mysql://localhost:3306/interviewhub_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+db.url=jdbc:mysql://localhost:3306/interviewhub_db?useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=LOCAL
 db.user=root
 db.password=$password
 "@

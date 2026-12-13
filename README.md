@@ -150,7 +150,7 @@ Interview-Backend/
    *(Or run `database/migration_upgrade.sql` to upgrade an existing `interviewhub_db` without deleting records.)*
 2. Configure `src/main/resources/database.properties` (copied from `database.properties.example`):
    ```properties
-   db.url=jdbc:mysql://localhost:3306/interviewhub_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+   db.url=jdbc:mysql://localhost:3306/interviewhub_db?useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=LOCAL
    db.user=root
    db.password=YOUR_MYSQL_PASSWORD_HERE
    ```

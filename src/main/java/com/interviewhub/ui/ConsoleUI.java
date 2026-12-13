@@ -15,7 +15,9 @@ import com.interviewhub.threads.InterviewReservationTask;
 import com.interviewhub.utils.InputValidator;
 
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
@@ -201,7 +203,7 @@ public class ConsoleUI {
             System.out.println("6.  View Mock Practice History & Scores");
             System.out.println("7.  View AI-Powered Skill Gap Analysis & Improvement Plan");
             System.out.println("8.  View My Comprehensive Performance Report");
-            System.out.println("9.  View All Evaluation & Feedback History");
+            System.out.println("9.  View AI Evaluation & Mock History");
             System.out.println("10. View Campus Placement Drives & Apply");
             System.out.println("11. View My Placement Drive Applications");
             System.out.println("12. Logout");
@@ -417,51 +419,103 @@ public class ConsoleUI {
     }
 
     private void viewCandidateHistory(Candidate candidate) {
-        printHeader("EVALUATION & FEEDBACK HISTORY");
+        printHeader("AI EVALUATION & MOCK INTERVIEW HISTORY");
         try {
             List<AIInterviewSession> aiSessions = aiInterviewerService.getCandidateAISessions(candidate.getCandidateId());
-            List<Interview> archived = candidateService.getInterviewHistory(candidate.getCandidateId());
+            List<MockInterview> mockHistory = mockInterviewService.getCandidateMockHistory(candidate.getCandidateId());
 
-            if (aiSessions.isEmpty() && archived.isEmpty()) {
-                System.out.println("No interview evaluations recorded yet.");
+            if (aiSessions.isEmpty() && mockHistory.isEmpty()) {
+                System.out.println("No AI evaluations or mock interviews recorded yet.");
                 return;
             }
 
             if (!aiSessions.isEmpty()) {
                 System.out.println("AI Interview Evaluations:");
                 for (AIInterviewSession s : aiSessions) {
-                    System.out.printf("  AI Session #%-3d | Date: %s | Evaluator: AI Interviewer (%s) | Role: %-18s | Score: %6.2f / 100%n",
-                            s.getSessionId(), s.getStartedAt(), s.getEvaluationMode(),
-                            s.getJobRole(), s.getOverallScore() != null ? s.getOverallScore() : 0.0);
+                    String timeStr = formatTimestamp(s.getCompletedAt() != null ? s.getCompletedAt() : s.getStartedAt());
+                    System.out.printf("  AI Session #%-3d | Role: %-18s | Skills: %-18s | Score: %6.2f / 100 | Time: %s%n",
+                            s.getSessionId(), safeText(s.getJobRole(), "N/A"), safeText(s.getTargetSkills(), "N/A"),
+                            s.getOverallScore() != null ? s.getOverallScore() : 0.0, timeStr);
+                    System.out.printf("     Engine: %-8s | Qs: %-2d | Strengths: %s%n",
+                            safeText(s.getEvaluationMode(), "LOCAL_AI"), s.getTotalQuestions(),
+                            truncateText(s.getStrengthsSummary(), 70));
+                    System.out.printf("     Focus Areas: %s | Summary: %s%n",
+                            truncateText(s.getWeaknessesSummary(), 45),
+                            truncateText(s.getDetailedFeedback(), 65));
                 }
                 System.out.println();
+            } else {
+                System.out.println("AI Interview Evaluations: None recorded yet.\n");
             }
 
-            if (!archived.isEmpty()) {
-                System.out.println("Archived Interview Records:");
-                for (Interview inv : archived) {
-                    String scoreDisplay = inv.getOverallScore() != null ? String.format("%.2f / 100", inv.getOverallScore()) : "Pending";
-                    System.out.printf("  Record #%-3d     | Date: %s %s | Type: %-9s | Status: %-9s | Score: %s%n",
-                            inv.getInterviewId(), inv.getInterviewDate(), inv.getInterviewTime(),
-                            inv.getInterviewType(), inv.getInterviewStatus(), scoreDisplay);
+            if (!mockHistory.isEmpty()) {
+                System.out.println("Mock Interview History:");
+                for (MockInterview m : mockHistory) {
+                    String timeStr = formatTimestamp(m.getCompletedAt() != null ? m.getCompletedAt() : m.getStartedAt());
+                    System.out.printf("  Mock #%-3d       | Subject: %-14s | Diff: %-6s | Qs: %-2d | Score: %6.2f / 100 | Time: %s%n",
+                            m.getMockInterviewId(), safeText(m.getSubject(), "General"),
+                            safeText(m.getDifficulty(), "ALL"), m.getTotalQuestions(),
+                            m.getOverallScore() != null ? m.getOverallScore() : 0.0, timeStr);
                 }
+            } else {
+                System.out.println("Mock Interview History: None recorded yet.");
             }
 
-            System.out.print("\nInspect feedback - enter Record ID, 'ALL' for complete history, or press Enter to skip: ");
+            System.out.print("\nInspect full report - enter 'AI <id>', 'MOCK <id>', 'ALL', or press Enter to skip: ");
             String ans = scanner.nextLine().trim();
             if ("ALL".equalsIgnoreCase(ans)) {
                 for (AIInterviewSession s : aiSessions) {
                     AIInterviewSession full = aiInterviewerService.getAISessionDetails(s.getSessionId(), candidate.getCandidateId());
                     System.out.println("\n" + full.generateEvaluationSummary());
                 }
-                viewCandidateAllFeedbackHistory(candidate);
+                for (MockInterview m : mockHistory) {
+                    MockInterview full = mockInterviewService.getMockInterviewDetails(m.getMockInterviewId(), candidate.getCandidateId());
+                    System.out.println("\n" + full.generateEvaluationSummary());
+                }
             } else if (!ans.isEmpty()) {
-                int invId = Integer.parseInt(ans);
-                InterviewFeedback fb = candidateService.getInterviewFeedback(invId, candidate.getCandidateId());
-                if (fb != null) {
-                    System.out.println("\n" + fb.toFormattedReport());
+                String upper = ans.toUpperCase();
+                if (upper.startsWith("AI")) {
+                    Integer id = InputValidator.parseInteger(ans.substring(2).replace(":", "").trim());
+                    if (id == null) {
+                        printError("Invalid AI session ID.");
+                    } else {
+                        AIInterviewSession full = aiInterviewerService.getAISessionDetails(id, candidate.getCandidateId());
+                        System.out.println("\n" + full.generateEvaluationSummary());
+                    }
+                } else if (upper.startsWith("MOCK")) {
+                    Integer id = InputValidator.parseInteger(ans.substring(4).replace(":", "").trim());
+                    if (id == null) {
+                        printError("Invalid Mock session ID.");
+                    } else {
+                        MockInterview full = mockInterviewService.getMockInterviewDetails(id, candidate.getCandidateId());
+                        System.out.println("\n" + full.generateEvaluationSummary());
+                    }
                 } else {
-                    System.out.println("No evaluation submitted yet for this record.");
+                    Integer id = InputValidator.parseInteger(ans);
+                    if (id == null) {
+                        printError("Enter 'AI <id>', 'MOCK <id>', 'ALL', or press Enter.");
+                    } else {
+                        boolean found = false;
+                        for (AIInterviewSession s : aiSessions) {
+                            if (s.getSessionId() == id) {
+                                System.out.println("\n" + aiInterviewerService.getAISessionDetails(id, candidate.getCandidateId()).generateEvaluationSummary());
+                                found = true;
+                                break;
+                            }
+                        }
+                        if (!found) {
+                            for (MockInterview m : mockHistory) {
+                                if (m.getMockInterviewId() == id) {
+                                    System.out.println("\n" + mockInterviewService.getMockInterviewDetails(id, candidate.getCandidateId()).generateEvaluationSummary());
+                                    found = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!found) {
+                            System.out.println("No AI evaluation or mock interview found with ID #" + id + ".");
+                        }
+                    }
                 }
             }
         } catch (Exception e) {
@@ -615,22 +669,6 @@ public class ConsoleUI {
             }
         } catch (Exception e) {
             printError("Error loading mock history: " + e.getMessage());
-        }
-    }
-
-    private void viewCandidateAllFeedbackHistory(Candidate candidate) {
-        printHeader("MY COMPLETE INTERVIEW FEEDBACK HISTORY");
-        try {
-            List<InterviewFeedback> history = candidateService.getAllMyFeedback(candidate.getCandidateId());
-            if (history.isEmpty()) {
-                System.out.println("No interviewer feedback records found yet.");
-                return;
-            }
-            for (InterviewFeedback fb : history) {
-                System.out.println(fb.toFormattedReport());
-            }
-        } catch (SQLException e) {
-            printError("Failed to retrieve feedback history: " + e.getMessage());
         }
     }
 
@@ -1057,6 +1095,24 @@ public class ConsoleUI {
     }
 
     // ==================== UI HELPERS ====================
+
+    private static final DateTimeFormatter TS_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private String formatTimestamp(Timestamp ts) {
+        if (ts == null) return "N/A";
+        return ts.toLocalDateTime().format(TS_FORMATTER);
+    }
+
+    private String safeText(String val, String fallback) {
+        return (val == null || val.trim().isEmpty()) ? fallback : val.trim();
+    }
+
+    private String truncateText(String val, int maxLen) {
+        if (val == null || val.trim().isEmpty()) return "N/A";
+        String clean = val.trim().replaceAll("\\s+", " ");
+        if (clean.length() <= maxLen) return clean;
+        return clean.substring(0, Math.max(0, maxLen - 3)) + "...";
+    }
 
     private void printHeader(String title) {
         System.out.println("\n==============================================================");

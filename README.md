@@ -176,7 +176,8 @@ Interview-Backend/
 | Role | Email | Password | Details |
 | :--- | :--- | :--- | :--- |
 | **Admin** | `admin@interviewhub.com` | `Admin@123` | System Administrator |
-| **Candidate** | `rahul.sharma@college.edu` | `Password@123` | Rahul Sharma (STU202401, CS) |
+| **Admin** | `parth.admin@interviewhub.com` | `123456` | Parth Budhiraja (Admin) |
+| **Candidate** | `pbudhiraja791@gmail.com` | `123456` | Parth Budhiraja (STU202401, CS) |
 | **Candidate** | `ananya.patel@college.edu` | `Password@123` | Ananya Patel (STU202402, IT) |
 | **Candidate** | `vikram.singh@college.edu` | `Password@123` | Vikram Singh (STU202403, CS) |
 

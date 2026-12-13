@@ -11,9 +11,9 @@ USE interviewhub_db;
 INSERT INTO users (user_id, name, email, password_hash, password_salt, role, status) VALUES
 (1, 'System Administrator', 'admin@interviewhub.com', '+5wtv982JTwtU0bD+IX/lXgiETiKQ3FiknO2wUqkt9M=', 'fNwhqhQT4+c4IWyhomcS3w==', 'ADMIN', 'ACTIVE');
 
--- Admin Account: Parth Budhiraja | Email: pbudhiraja791@gmail.com | Password: 123456
+-- Admin Account: Parth Budhiraja (Admin) | Email: parth.admin@interviewhub.com | Password: 123456
 INSERT INTO users (user_id, name, email, password_hash, password_salt, role, status) VALUES
-(10, 'Parth Budhiraja', 'pbudhiraja791@gmail.com', 'CqRw4lnjBtc8KZbw0HaMvgrJid3qig6YAur64NbCn+w=', 'mH3kPqL1xZ+9vW2nYsT8dA==', 'ADMIN', 'ACTIVE');
+(10, 'Parth Budhiraja (Admin)', 'parth.admin@interviewhub.com', 'CqRw4lnjBtc8KZbw0HaMvgrJid3qig6YAur64NbCn+w=', 'mH3kPqL1xZ+9vW2nYsT8dA==', 'ADMIN', 'ACTIVE');
 
 -- Interviewers Password: Password@123
 INSERT INTO users (user_id, name, email, password_hash, password_salt, role, status) VALUES
@@ -21,9 +21,9 @@ INSERT INTO users (user_id, name, email, password_hash, password_salt, role, sta
 (3, 'David Miller', 'david.hr@globalhire.com', 'DmT998AqIr0NmwNwn3GLOTvqCp9q5vH6anrJUZoQ55Y=', 'ko5IguSKFvRHpLdtYIKUQQ==', 'INTERVIEWER', 'ACTIVE'),
 (4, 'Priya Nair', 'priya.data@innovate.com', 'DmT998AqIr0NmwNwn3GLOTvqCp9q5vH6anrJUZoQ55Y=', 'ko5IguSKFvRHpLdtYIKUQQ==', 'INTERVIEWER', 'ACTIVE');
 
--- Candidates Password: Password@123
+-- Candidates Password: Password@123 (Parth Budhiraja: 123456)
 INSERT INTO users (user_id, name, email, password_hash, password_salt, role, status) VALUES
-(5, 'Rahul Sharma', 'rahul.sharma@college.edu', 'DmT998AqIr0NmwNwn3GLOTvqCp9q5vH6anrJUZoQ55Y=', 'ko5IguSKFvRHpLdtYIKUQQ==', 'CANDIDATE', 'ACTIVE'),
+(5, 'Parth Budhiraja', 'pbudhiraja791@gmail.com', 'CqRw4lnjBtc8KZbw0HaMvgrJid3qig6YAur64NbCn+w=', 'mH3kPqL1xZ+9vW2nYsT8dA==', 'CANDIDATE', 'ACTIVE'),
 (6, 'Ananya Patel', 'ananya.patel@college.edu', 'DmT998AqIr0NmwNwn3GLOTvqCp9q5vH6anrJUZoQ55Y=', 'ko5IguSKFvRHpLdtYIKUQQ==', 'CANDIDATE', 'ACTIVE'),
 (7, 'Vikram Singh', 'vikram.singh@college.edu', 'DmT998AqIr0NmwNwn3GLOTvqCp9q5vH6anrJUZoQ55Y=', 'ko5IguSKFvRHpLdtYIKUQQ==', 'CANDIDATE', 'ACTIVE'),
 (8, 'Neha Gupta', 'neha.gupta@college.edu', 'DmT998AqIr0NmwNwn3GLOTvqCp9q5vH6anrJUZoQ55Y=', 'ko5IguSKFvRHpLdtYIKUQQ==', 'CANDIDATE', 'ACTIVE'),

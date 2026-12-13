@@ -987,7 +987,7 @@ public class ConsoleUI {
             }
 
             System.out.println("\n6. HashSet Duplicate Prevention Demonstration:");
-            String testEmail = "rahul.sharma@college.edu";
+            String testEmail = "pbudhiraja791@gmail.com";
             System.out.println("   Checking if '" + testEmail + "' exists in HashSet: " +
                     collectionManager.isEmailRegistered(testEmail));
 

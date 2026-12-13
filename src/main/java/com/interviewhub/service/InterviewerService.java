@@ -15,10 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Interviewer Service Layer
- * Coordinates interview request management, conducting interviews, evaluation submission,
- * and interviewer statistics.
+ * @deprecated Human Interviewer service retained for historical backward compatibility.
+ * Active interview orchestration is handled by {@link AIInterviewerService}.
  */
+@Deprecated
 public class InterviewerService {
 
     private final InterviewerDAO interviewerDAO = new InterviewerDAO();

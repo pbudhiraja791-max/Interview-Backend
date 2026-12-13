@@ -62,9 +62,8 @@ public class AuthService {
                 if (c != null) return c;
                 break;
             case "INTERVIEWER":
-                Interviewer i = interviewerDAO.getInterviewerByUserId(baseUser.getUserId());
-                if (i != null) return i;
-                break;
+                throw new UnauthorizedAccessException(
+                        "The human Interviewer role has been retired. InterviewHub now uses an AI Interviewer - please log in as a Candidate or Admin.");
         }
 
         return baseUser;
@@ -141,8 +140,9 @@ public class AuthService {
     }
 
     /**
-     * Registers an Interviewer account (used by Admin).
+     * @deprecated Human Interviewer accounts have been retired in favor of the AI Interviewer.
      */
+    @Deprecated
     public Interviewer registerInterviewer(String name, String rawEmail, String password,
                                            String expertise, int experienceYears,
                                            String specialization, String organization)

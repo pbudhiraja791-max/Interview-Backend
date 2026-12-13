@@ -10,7 +10,7 @@ public class Main {
     public static void main(String[] args) {
         System.out.println("=================================================");
         System.out.println("                 INTERVIEWHUB                    ");
-        System.out.println("  Multi-Interviewer Interview Management System  ");
+        System.out.println("   AI-Powered Interview & Skill Gap Platform     ");
         System.out.println("=================================================");
         System.out.println("Runtime Version : Java " + System.getProperty("java.version"));
 

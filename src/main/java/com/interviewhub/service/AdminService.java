@@ -27,6 +27,7 @@ public class AdminService {
     private final PlacementDriveDAO driveDAO = new PlacementDriveDAO();
     private final ApplicationDAO applicationDAO = new ApplicationDAO();
     private final FeedbackDAO feedbackDAO = new FeedbackDAO();
+    private final AIInterviewDAO aiInterviewDAO = new AIInterviewDAO();
     private final AuthService authService = new AuthService();
 
     public List<User> getAllUsers() throws SQLException {
@@ -69,6 +70,14 @@ public class AdminService {
     public Question addQuestion(String text, String category, String difficulty, String specialization,
                                 String subject, String expectedKeywords, String sampleAnswer, int adminUserId)
             throws SQLException {
+        return addQuestion(text, category, difficulty, specialization, subject, "Software Engineer",
+                expectedKeywords, sampleAnswer, adminUserId);
+    }
+
+    public Question addQuestion(String text, String category, String difficulty, String specialization,
+                                String subject, String jobRole, String expectedKeywords,
+                                String sampleAnswer, int adminUserId)
+            throws SQLException {
         InputValidator.validateNonBlank(text, "Question Text");
         String cat = InputValidator.validateInterviewType(category);
         InputValidator.validateNonBlank(specialization, "Specialization");
@@ -79,6 +88,7 @@ public class AdminService {
         q.setDifficulty(difficulty != null ? difficulty.toUpperCase() : "MEDIUM");
         q.setSpecialization(specialization.trim());
         q.setSubject(subject != null && !subject.trim().isEmpty() ? subject.trim() : "General");
+        q.setJobRole(jobRole != null && !jobRole.trim().isEmpty() ? jobRole.trim() : "Software Engineer");
         q.setExpectedKeywords(expectedKeywords);
         q.setSampleAnswer(sampleAnswer);
         q.setCreatedBy(adminUserId);
@@ -182,5 +192,15 @@ public class AdminService {
 
     public List<InterviewFeedback> getFeedbackByCandidate(int candidateId) throws SQLException {
         return feedbackDAO.getFeedbackHistoryByCandidate(candidateId);
+    }
+
+    // ==================== AI INTERVIEW ANALYTICS ====================
+
+    public List<AIInterviewSession> getAllAISessions() throws SQLException {
+        return aiInterviewDAO.getAllSessions();
+    }
+
+    public AIInterviewSession getAISessionDetails(int sessionId) throws SQLException {
+        return aiInterviewDAO.getSessionById(sessionId);
     }
 }

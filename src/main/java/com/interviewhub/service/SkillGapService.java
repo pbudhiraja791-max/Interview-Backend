@@ -1,5 +1,6 @@
 package com.interviewhub.service;
 
+import com.interviewhub.dao.AIInterviewDAO;
 import com.interviewhub.dao.CandidateDAO;
 import com.interviewhub.dao.FeedbackDAO;
 import com.interviewhub.dao.MockInterviewDAO;
@@ -27,6 +28,7 @@ public class SkillGapService {
     private final CandidateDAO candidateDAO = new CandidateDAO();
     private final FeedbackDAO feedbackDAO = new FeedbackDAO();
     private final MockInterviewDAO mockInterviewDAO = new MockInterviewDAO();
+    private final AIInterviewDAO aiInterviewDAO = new AIInterviewDAO();
     private final QuestionDAO questionDAO = new QuestionDAO();
     private final SkillAnalysisDAO skillAnalysisDAO = new SkillAnalysisDAO();
 
@@ -36,22 +38,32 @@ public class SkillGapService {
 
         Map<String, List<Double>> liveTrends = feedbackDAO.getSkillScoreTrendByCandidate(candidateId);
         Map<String, List<Double>> mockTrends = mockInterviewDAO.getChronologicalSubjectScores(candidateId);
+        Map<String, List<Double>> aiTrends = aiInterviewDAO.getSkillScoresTrendByCandidate(candidateId);
         List<Question> questionBank = questionDAO.getAllQuestions();
 
-        SkillGapReport report = buildReport(candidateId, name, liveTrends, mockTrends, questionBank);
+        SkillGapReport report = buildReport(candidateId, name, liveTrends, mockTrends, aiTrends, questionBank);
         if (!report.getAllSubjects().isEmpty()) {
             skillAnalysisDAO.saveOrUpdateCandidateAnalysis(candidateId, report.getAllSubjects());
         }
         return report;
     }
 
+    public SkillGapReport buildReport(int candidateId, String candidateName,
+                                      Map<String, List<Double>> liveSkillTrends,
+                                      Map<String, List<Double>> mockSubjectTrends,
+                                      List<Question> questionBank) {
+        return buildReport(candidateId, candidateName, liveSkillTrends, mockSubjectTrends, null, questionBank);
+    }
+
     /**
-     * Pure analytical engine using Java Collections to merge multi-source scores,
-     * compute trends, detect skill gaps, and map relevant practice questions.
+     * Pure analytical engine using Java Collections to merge multi-source scores
+     * (AI Interviews, Mock Interviews, and historical evaluations), compute trends,
+     * detect skill gaps, and map relevant practice questions.
      */
     public SkillGapReport buildReport(int candidateId, String candidateName,
                                       Map<String, List<Double>> liveSkillTrends,
                                       Map<String, List<Double>> mockSubjectTrends,
+                                      Map<String, List<Double>> aiSkillTrends,
                                       List<Question> questionBank) {
         SkillGapReport report = new SkillGapReport();
         report.setCandidateId(candidateId);
@@ -62,25 +74,9 @@ public class SkillGapService {
         Map<String, List<Double>> mergedScores = new LinkedHashMap<>();
         Map<String, Set<String>> sources = new LinkedHashMap<>();
 
-        if (liveSkillTrends != null) {
-            for (Map.Entry<String, List<Double>> entry : liveSkillTrends.entrySet()) {
-                if (entry.getKey() == null || entry.getValue() == null || entry.getValue().isEmpty()) continue;
-                String key = entry.getKey().trim().toLowerCase();
-                displayNames.putIfAbsent(key, entry.getKey().trim());
-                mergedScores.computeIfAbsent(key, k -> new ArrayList<>()).addAll(entry.getValue());
-                sources.computeIfAbsent(key, k -> new LinkedHashSet<>()).add("Live");
-            }
-        }
-
-        if (mockSubjectTrends != null) {
-            for (Map.Entry<String, List<Double>> entry : mockSubjectTrends.entrySet()) {
-                if (entry.getKey() == null || entry.getValue() == null || entry.getValue().isEmpty()) continue;
-                String key = entry.getKey().trim().toLowerCase();
-                displayNames.putIfAbsent(key, entry.getKey().trim());
-                mergedScores.computeIfAbsent(key, k -> new ArrayList<>()).addAll(entry.getValue());
-                sources.computeIfAbsent(key, k -> new LinkedHashSet<>()).add("Mock");
-            }
-        }
+        mergeSourceTrends(liveSkillTrends, "Live", displayNames, mergedScores, sources);
+        mergeSourceTrends(mockSubjectTrends, "Mock", displayNames, mergedScores, sources);
+        mergeSourceTrends(aiSkillTrends, "AI", displayNames, mergedScores, sources);
 
         List<SubjectPerformance> allSubjects = new ArrayList<>();
         List<SubjectPerformance> strong = new ArrayList<>();
@@ -141,6 +137,20 @@ public class SkillGapService {
         report.setRecommendedQuestions(practiceQuestions);
 
         return report;
+    }
+
+    private void mergeSourceTrends(Map<String, List<Double>> sourceMap, String sourceTag,
+                                   Map<String, String> displayNames,
+                                   Map<String, List<Double>> mergedScores,
+                                   Map<String, Set<String>> sources) {
+        if (sourceMap == null) return;
+        for (Map.Entry<String, List<Double>> entry : sourceMap.entrySet()) {
+            if (entry.getKey() == null || entry.getValue() == null || entry.getValue().isEmpty()) continue;
+            String key = entry.getKey().trim().toLowerCase();
+            displayNames.putIfAbsent(key, entry.getKey().trim());
+            mergedScores.computeIfAbsent(key, k -> new ArrayList<>()).addAll(entry.getValue());
+            sources.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(sourceTag);
+        }
     }
 
     private List<String> generateRecommendations(List<SubjectPerformance> weak,

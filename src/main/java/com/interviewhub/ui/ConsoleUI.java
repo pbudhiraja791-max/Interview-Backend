@@ -4,10 +4,10 @@ import com.interviewhub.collections.CollectionManager;
 import com.interviewhub.database.DBConnection;
 import com.interviewhub.exceptions.*;
 import com.interviewhub.model.*;
+import com.interviewhub.service.AIInterviewerService;
 import com.interviewhub.service.AdminService;
 import com.interviewhub.service.AuthService;
 import com.interviewhub.service.CandidateService;
-import com.interviewhub.service.InterviewerService;
 import com.interviewhub.service.MockInterviewService;
 import com.interviewhub.service.SkillGapService;
 import com.interviewhub.threads.AsyncPipelineManager;
@@ -16,21 +16,20 @@ import com.interviewhub.utils.InputValidator;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.*;
 
 /**
- * Menu-Driven Console User Interface for InterviewHub.
- * Handles user input gracefully, provides clear headings, menus, error handling,
- * and seamless transitions between roles.
+ * Menu-Driven Console User Interface for InterviewHub (AI-Powered Interview Platform).
+ * Handles Candidate and Admin workflows, interactive AI Interviews, Skill Gap Analysis,
+ * and system analytics.
  */
 public class ConsoleUI {
 
     private final Scanner scanner;
     private final AuthService authService;
     private final CandidateService candidateService;
-    private final InterviewerService interviewerService;
     private final AdminService adminService;
+    private final AIInterviewerService aiInterviewerService;
     private final MockInterviewService mockInterviewService;
     private final SkillGapService skillGapService;
     private final CollectionManager collectionManager;
@@ -39,8 +38,8 @@ public class ConsoleUI {
         this.scanner = scanner;
         this.authService = new AuthService();
         this.candidateService = new CandidateService();
-        this.interviewerService = new InterviewerService();
         this.adminService = new AdminService();
+        this.aiInterviewerService = new AIInterviewerService();
         this.mockInterviewService = new MockInterviewService();
         this.skillGapService = new SkillGapService();
         this.collectionManager = new CollectionManager();
@@ -49,18 +48,16 @@ public class ConsoleUI {
     public void start() {
         boolean running = true;
         while (running) {
-            printHeader("INTERVIEWHUB - MAIN MENU");
-            System.out.println("1.  Candidate Registration");
-            System.out.println("2.  Interviewer Registration");
-            System.out.println("3.  Candidate Login");
-            System.out.println("4.  Interviewer Login");
-            System.out.println("5.  Admin Login");
-            System.out.println("6.  Run Milestone 3: Multithreading & Synchronization Demo");
-            System.out.println("7.  Run Milestone 4: Producer-Consumer & Executor Framework Demo");
-            System.out.println("8.  Run Milestone 2: Collections In-Memory Analytics Demo");
-            System.out.println("9.  Test Database Connection");
-            System.out.println("10. Exit Application");
-            System.out.print("\nEnter your choice (1-10): ");
+            printHeader("INTERVIEWHUB - AI INTERVIEW PLATFORM");
+            System.out.println("1. Candidate Registration");
+            System.out.println("2. Candidate Login");
+            System.out.println("3. Admin Login");
+            System.out.println("4. Run Milestone 3: Multithreading & Synchronization Demo");
+            System.out.println("5. Run Milestone 4: Producer-Consumer & Executor Framework Demo");
+            System.out.println("6. Run Milestone 2: Collections In-Memory Analytics Demo");
+            System.out.println("7. Test Database Connection");
+            System.out.println("8. Exit Application");
+            System.out.print("\nEnter your choice (1-8): ");
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
@@ -68,41 +65,35 @@ public class ConsoleUI {
                     handleCandidateRegistration();
                     break;
                 case "2":
-                    handleInterviewerRegistration();
-                    break;
-                case "3":
                     handleCandidateLogin();
                     break;
-                case "4":
-                    handleInterviewerLogin();
-                    break;
-                case "5":
+                case "3":
                     handleAdminLogin();
                     break;
-                case "6":
+                case "4":
                     InterviewReservationTask.runConcurrencySimulation();
                     pauseForEnter();
                     break;
-                case "7":
+                case "5":
                     AsyncPipelineManager.runProducerConsumerSimulation();
                     System.out.println();
                     AsyncPipelineManager.runExecutorServiceSimulation();
                     pauseForEnter();
                     break;
-                case "8":
+                case "6":
                     runCollectionsDemo();
                     pauseForEnter();
                     break;
-                case "9":
+                case "7":
                     testDb();
                     pauseForEnter();
                     break;
-                case "10":
+                case "8":
                     System.out.println("\nThank you for using InterviewHub. Goodbye!");
                     running = false;
                     break;
                 default:
-                    printError("Invalid option. Please choose a number from 1 to 10.");
+                    printError("Invalid option. Please choose a number from 1 to 8.");
             }
         }
     }
@@ -150,45 +141,6 @@ public class ConsoleUI {
         pauseForEnter();
     }
 
-    private void handleInterviewerRegistration() {
-        printHeader("INTERVIEWER REGISTRATION");
-        try {
-            System.out.print("Enter Full Name: ");
-            String name = scanner.nextLine();
-
-            System.out.print("Enter Email Address: ");
-            String email = scanner.nextLine();
-
-            System.out.print("Create Password (min 6 characters): ");
-            String password = scanner.nextLine();
-
-            System.out.print("Enter Organization / Company Name: ");
-            String org = scanner.nextLine();
-
-            System.out.print("Enter Specialization (e.g. Software Engineering, Human Resources): ");
-            String spec = scanner.nextLine();
-
-            System.out.print("Enter Years of Experience: ");
-            int expYears = Integer.parseInt(scanner.nextLine().trim());
-
-            System.out.print("Enter Expertise / Technical Skills (e.g. Java, Spring Boot, Algorithms): ");
-            String expertise = scanner.nextLine();
-
-            Interviewer registered = authService.registerInterviewer(name, email, password, expertise, expYears, spec, org);
-            printSuccess("Interviewer registration successful! Welcome, " + registered.getName()
-                    + " (Interviewer ID: " + registered.getInterviewerId() + ").");
-            printSuccess("You may now log in using option 4.");
-
-        } catch (NumberFormatException e) {
-            printError("Invalid number format for Years of Experience.");
-        } catch (InvalidEmailException | DuplicateRecordException | IllegalArgumentException e) {
-            printError(e.getMessage());
-        } catch (SQLException e) {
-            printError("Database error during registration: " + e.getMessage());
-        }
-        pauseForEnter();
-    }
-
     private void handleCandidateLogin() {
         printHeader("CANDIDATE LOGIN");
         System.out.print("Email Address: ");
@@ -205,29 +157,6 @@ public class ConsoleUI {
             Candidate candidate = (Candidate) user;
             printSuccess("Login successful! Welcome back, " + candidate.getName() + ".");
             candidateDashboard(candidate);
-        } catch (UnauthorizedAccessException | InvalidEmailException e) {
-            printError(e.getMessage());
-        } catch (SQLException e) {
-            printError("Database error during login: " + e.getMessage());
-        }
-    }
-
-    private void handleInterviewerLogin() {
-        printHeader("INTERVIEWER LOGIN");
-        System.out.print("Email Address: ");
-        String email = scanner.nextLine();
-        System.out.print("Password: ");
-        String password = scanner.nextLine();
-
-        try {
-            User user = authService.login(email, password);
-            if (!(user instanceof Interviewer)) {
-                printError("This account does not have INTERVIEWER privileges.");
-                return;
-            }
-            Interviewer interviewer = (Interviewer) user;
-            printSuccess("Login successful! Welcome, " + interviewer.getName() + ".");
-            interviewerDashboard(interviewer);
         } catch (UnauthorizedAccessException | InvalidEmailException e) {
             printError(e.getMessage());
         } catch (SQLException e) {
@@ -264,24 +193,19 @@ public class ConsoleUI {
         boolean active = true;
         while (active) {
             printHeader("CANDIDATE DASHBOARD - " + candidate.getName());
-            System.out.println("1. View My Profile");
-            System.out.println("2. Update My Profile");
-            System.out.println("3. View Available Interviewers");
-            System.out.println("4. Search Interviewers by Specialization");
-            System.out.println("5. Request an Interview");
-            System.out.println("6. View My Interview Requests");
-            System.out.println("7. Cancel Pending Interview Request");
-            System.out.println("8. View Upcoming / Scheduled Interviews");
-            System.out.println("9. View Interview History & Completed Evaluations");
-            System.out.println("10. View My Comprehensive Performance Report");
-            System.out.println("11. View Campus Placement Drives & Apply (Milestone 1)");
-            System.out.println("12. View My Placement Drive Applications");
-            System.out.println("13. Start Mock Interview (Self-Practice Mode)");
-            System.out.println("14. View Mock Interview History & Scores");
-            System.out.println("15. View My Complete Interview Feedback History");
-            System.out.println("16. View Skill Gap Analysis & Improvement Plan");
-            System.out.println("17. Logout");
-            System.out.print("\nEnter your choice (1-17): ");
+            System.out.println("1.  View My Profile");
+            System.out.println("2.  Update My Profile");
+            System.out.println("3.  Start AI Interview (Role & Skills Evaluation)");
+            System.out.println("4.  View My AI Interview History & Detailed Feedback");
+            System.out.println("5.  Start Quick Mock Practice Session");
+            System.out.println("6.  View Mock Practice History & Scores");
+            System.out.println("7.  View AI-Powered Skill Gap Analysis & Improvement Plan");
+            System.out.println("8.  View My Comprehensive Performance Report");
+            System.out.println("9.  View Historical Interview Records & Feedback");
+            System.out.println("10. View Campus Placement Drives & Apply");
+            System.out.println("11. View My Placement Drive Applications");
+            System.out.println("12. Logout");
+            System.out.print("\nEnter your choice (1-12): ");
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
@@ -292,48 +216,33 @@ public class ConsoleUI {
                     updateCandidateProfile(candidate);
                     break;
                 case "3":
-                    viewAvailableInterviewers();
+                    startAIInterview(candidate);
                     break;
                 case "4":
-                    searchInterviewers();
+                    viewAIInterviewHistory(candidate);
                     break;
                 case "5":
-                    requestInterview(candidate);
+                    startMockInterview(candidate);
                     break;
                 case "6":
-                    viewCandidateRequests(candidate);
+                    viewMockInterviewHistory(candidate);
                     break;
                 case "7":
-                    cancelCandidateRequest(candidate);
+                    viewCandidateSkillGapReport(candidate);
                     break;
                 case "8":
-                    viewCandidateUpcoming(candidate);
+                    viewCandidatePerformanceReport(candidate);
                     break;
                 case "9":
                     viewCandidateHistory(candidate);
                     break;
                 case "10":
-                    viewCandidatePerformanceReport(candidate);
-                    break;
-                case "11":
                     viewAndApplyPlacementDrives(candidate);
                     break;
-                case "12":
+                case "11":
                     viewMyApplications(candidate);
                     break;
-                case "13":
-                    startMockInterview(candidate);
-                    break;
-                case "14":
-                    viewMockInterviewHistory(candidate);
-                    break;
-                case "15":
-                    viewCandidateAllFeedbackHistory(candidate);
-                    break;
-                case "16":
-                    viewCandidateSkillGapReport(candidate);
-                    break;
-                case "17":
+                case "12":
                     printSuccess("Logging out from Candidate account...");
                     active = false;
                     break;
@@ -392,117 +301,103 @@ public class ConsoleUI {
         }
     }
 
-    private void viewAvailableInterviewers() {
-        printHeader("AVAILABLE INTERVIEWERS");
+    private void startAIInterview(Candidate candidate) {
+        printHeader("AI INTERVIEWER (" + aiInterviewerService.getActiveEngineMode() + ")");
         try {
-            List<Interviewer> list = candidateService.getAvailableInterviewers();
-            if (list.isEmpty()) {
-                System.out.println("No interviewers currently available.");
-                return;
+            List<String> roles = aiInterviewerService.getAvailableJobRoles();
+            if (!roles.isEmpty()) {
+                System.out.println("Suggested Job Roles: " + String.join(" | ", roles));
             }
-            for (Interviewer i : list) {
-                System.out.printf("[ID: %d] %s (%s) | Org: %s | Exp: %d yrs%n    Specialization: %s | Expertise: %s%n%n",
-                        i.getInterviewerId(), i.getName(), i.getEmail(), i.getOrganization(),
-                        i.getExperienceYears(), i.getSpecialization(), i.getExpertise());
+            System.out.print("Enter Target Job Role (e.g. Backend Developer, Software Engineer): ");
+            String jobRole = scanner.nextLine().trim();
+            if (jobRole.isEmpty()) jobRole = "Software Engineer";
+
+            List<String> availableSkills = aiInterviewerService.getAvailableSkills();
+            if (!availableSkills.isEmpty()) {
+                System.out.println("Available Question Bank Skills: " + String.join(" | ", availableSkills));
             }
-        } catch (SQLException e) {
-            printError("Error fetching interviewers: " + e.getMessage());
-        }
-    }
-
-    private void searchInterviewers() {
-        printHeader("SEARCH INTERVIEWERS");
-        System.out.print("Enter domain or keyword (e.g. Java, HR, Backend): ");
-        String kw = scanner.nextLine().trim();
-        try {
-            List<Interviewer> list = candidateService.searchInterviewers(kw);
-            if (list.isEmpty()) {
-                System.out.println("No interviewers matching '" + kw + "'.");
-                return;
+            System.out.print("Enter Target Skills (comma-separated, e.g. Java, SQL, DSA): ");
+            String rawSkills = scanner.nextLine().trim();
+            List<String> skills = new ArrayList<>();
+            if (!rawSkills.isEmpty()) {
+                for (String s : rawSkills.split(",")) {
+                    if (!s.trim().isEmpty()) skills.add(s.trim());
+                }
             }
-            for (Interviewer i : list) {
-                System.out.printf("[ID: %d] %s | Spec: %s | Org: %s | Expertise: %s%n",
-                        i.getInterviewerId(), i.getName(), i.getSpecialization(), i.getOrganization(), i.getExpertise());
+            if (skills.isEmpty()) {
+                skills.add("Java");
+                skills.add("OOP");
             }
-        } catch (SQLException e) {
-            printError("Search error: " + e.getMessage());
-        }
-    }
 
-    private void requestInterview(Candidate candidate) {
-        printHeader("REQUEST AN INTERVIEW");
-        try {
-            viewAvailableInterviewers();
-            System.out.print("Enter Interviewer ID to request: ");
-            int intId = Integer.parseInt(scanner.nextLine().trim());
+            System.out.print("Select Difficulty (ALL | EASY | MEDIUM | HARD) [default MEDIUM]: ");
+            String difficulty = scanner.nextLine().trim().toUpperCase();
+            if (difficulty.isEmpty()) difficulty = "MEDIUM";
 
-            System.out.print("Interview Type (1. TECHNICAL | 2. HR): ");
-            String typeChoice = scanner.nextLine().trim();
-            String type = "2".equals(typeChoice) ? "HR" : "TECHNICAL";
+            System.out.print("Number of Questions (1-6) [default 4]: ");
+            String countStr = scanner.nextLine().trim();
+            Integer parsedCount = InputValidator.parseInteger(countStr);
+            int questionCount = (parsedCount != null && parsedCount >= 1 && parsedCount <= 6) ? parsedCount : 4;
 
-            System.out.print("Preferred Date (YYYY-MM-DD, e.g. 2025-06-15): ");
-            LocalDate date = InputValidator.parseDate(scanner.nextLine());
+            List<Question> questions = aiInterviewerService.prepareInterviewQuestions(
+                    jobRole, skills, difficulty, questionCount);
 
-            System.out.print("Preferred Time (HH:MM, e.g. 10:30 or 15:00): ");
-            LocalTime time = InputValidator.parseTime(scanner.nextLine());
+            System.out.println("\n[AI INTERVIEWER READY] Role: " + jobRole + " | Skills: " + String.join(", ", skills));
+            System.out.println("The AI Interviewer will ask " + questions.size() + " questions one by one.\n");
 
-            InterviewRequest req = candidateService.requestInterview(candidate.getCandidateId(), intId, type, date, time);
-            printSuccess("Interview request #" + req.getRequestId() + " submitted successfully with status PENDING!");
-            System.out.println("The interviewer will review your request.");
+            List<AIInterviewAnswer> evaluatedAnswers = new ArrayList<>();
+            int qNum = 1;
+            for (Question q : questions) {
+                System.out.println("--------------------------------------------------------------");
+                System.out.printf("AI Question %d/%d [%s | %s]:%n",
+                        qNum++, questions.size(),
+                        q.getSubject() != null ? q.getSubject() : q.getSpecialization(),
+                        q.getDifficulty());
+                System.out.println(q.getQuestionText());
+                System.out.print("\nYour Answer: ");
+                String ansText = scanner.nextLine();
 
-        } catch (InterviewBookingException | IllegalArgumentException e) {
-            printError(e.getMessage());
-        } catch (SQLException e) {
-            printError("Database error: " + e.getMessage());
-        }
-    }
+                AIInterviewAnswer eval = aiInterviewerService.evaluateSingleAnswer(q, jobRole, ansText);
+                evaluatedAnswers.add(eval);
 
-    private void viewCandidateRequests(Candidate candidate) {
-        printHeader("MY INTERVIEW REQUESTS");
-        try {
-            List<InterviewRequest> list = candidateService.getMyRequests(candidate.getCandidateId());
-            if (list.isEmpty()) {
-                System.out.println("No interview requests submitted yet.");
-                return;
+                System.out.printf("-> AI Score  : %.2f / 100.00%n", eval.getScoreAwarded());
+                System.out.println("-> Strength  : " + eval.getStrengthPoint());
+                System.out.println("-> Weakness  : " + eval.getWeaknessPoint());
+                System.out.println("-> Feedback  : " + eval.getAiFeedback());
             }
-            for (InterviewRequest r : list) {
-                System.out.printf("Request #%-3d | Interviewer: %-20s | Type: %-9s | Date: %s at %s | Status: %s%n",
-                        r.getRequestId(), r.getInterviewerName(), r.getInterviewType(),
-                        r.getPreferredDate(), r.getPreferredTime(), r.getRequestStatus());
-            }
-        } catch (SQLException e) {
-            printError("Error: " + e.getMessage());
-        }
-    }
 
-    private void cancelCandidateRequest(Candidate candidate) {
-        printHeader("CANCEL INTERVIEW REQUEST");
-        viewCandidateRequests(candidate);
-        System.out.print("Enter Request ID to cancel: ");
-        try {
-            int reqId = Integer.parseInt(scanner.nextLine().trim());
-            candidateService.cancelInterviewRequest(reqId, candidate.getCandidateId());
-            printSuccess("Interview request #" + reqId + " was cancelled successfully.");
+            AIInterviewSession completed = aiInterviewerService.completeAISession(
+                    candidate.getCandidateId(), jobRole, skills, difficulty, evaluatedAnswers);
+            System.out.println("\n" + completed.generateEvaluationSummary());
+            printSuccess("AI Interview saved to MySQL (Session #" + completed.getSessionId() + ") and Skill Gap Analysis updated!");
         } catch (Exception e) {
-            printError("Cancel failed: " + e.getMessage());
+            printError("AI Interview error: " + e.getMessage());
         }
     }
 
-    private void viewCandidateUpcoming(Candidate candidate) {
-        printHeader("UPCOMING / SCHEDULED INTERVIEWS");
+    private void viewAIInterviewHistory(Candidate candidate) {
+        printHeader("MY AI INTERVIEW HISTORY & FEEDBACK");
         try {
-            List<Interview> list = candidateService.getUpcomingInterviews(candidate.getCandidateId());
-            if (list.isEmpty()) {
-                System.out.println("You have no upcoming scheduled interviews.");
+            List<AIInterviewSession> sessions = aiInterviewerService.getCandidateAISessions(candidate.getCandidateId());
+            if (sessions.isEmpty()) {
+                System.out.println("No AI interview attempts recorded yet. Choose option 3 to start one!");
                 return;
             }
-            for (Interview inv : list) {
-                System.out.printf("Interview #%-3d | Interviewer: %-20s | Type: %-9s | Scheduled: %s at %s | Status: %s%n",
-                        inv.getInterviewId(), inv.getInterviewerName(), inv.getInterviewType(),
-                        inv.getInterviewDate(), inv.getInterviewTime(), inv.getInterviewStatus());
+            for (AIInterviewSession s : sessions) {
+                System.out.printf("Session #%-3d | Role: %-18s | Skills: %-16s | Score: %6.2f/100 | Mode: %-8s | Date: %s%n",
+                        s.getSessionId(), s.getJobRole(), s.getTargetSkills(),
+                        s.getOverallScore() != null ? s.getOverallScore() : 0.0,
+                        s.getEvaluationMode(), s.getStartedAt());
             }
-        } catch (SQLException e) {
-            printError("Error: " + e.getMessage());
+
+            System.out.print("\nEnter Session ID to inspect full AI feedback & Q&A details (or press Enter to skip): ");
+            String idInput = scanner.nextLine().trim();
+            if (!idInput.isEmpty()) {
+                int sessionId = Integer.parseInt(idInput);
+                AIInterviewSession details = aiInterviewerService.getAISessionDetails(sessionId, candidate.getCandidateId());
+                System.out.println("\n" + details.generateEvaluationSummary());
+            }
+        } catch (Exception e) {
+            printError("Error loading AI interview history: " + e.getMessage());
         }
     }
 
@@ -521,11 +416,12 @@ public class ConsoleUI {
                         inv.getInterviewerName(), inv.getInterviewType(), inv.getInterviewStatus(), scoreDisplay);
             }
 
-            System.out.print("\nDo you want to inspect detailed evaluation feedback for an interview? (y/n): ");
+            System.out.print("\nInspect feedback — enter Interview ID, 'ALL' for complete history, or press Enter to skip: ");
             String ans = scanner.nextLine().trim();
-            if ("y".equalsIgnoreCase(ans)) {
-                System.out.print("Enter Interview ID: ");
-                int invId = Integer.parseInt(scanner.nextLine().trim());
+            if ("ALL".equalsIgnoreCase(ans)) {
+                viewCandidateAllFeedbackHistory(candidate);
+            } else if (!ans.isEmpty()) {
+                int invId = Integer.parseInt(ans);
                 InterviewFeedback fb = candidateService.getInterviewFeedback(invId, candidate.getCandidateId());
                 if (fb != null) {
                     System.out.println("\n" + fb.toFormattedReport());
@@ -712,326 +608,23 @@ public class ConsoleUI {
         }
     }
 
-    // ==================== INTERVIEWER DASHBOARD ====================
-
-    private void interviewerDashboard(Interviewer interviewer) {
-        boolean active = true;
-        while (active) {
-            printHeader("INTERVIEWER DASHBOARD - " + interviewer.getName());
-            System.out.println("1. View Profile");
-            System.out.println("2. Update Profile");
-            System.out.println("3. View Pending Interview Requests");
-            System.out.println("4. Accept Interview Request");
-            System.out.println("5. Reject Interview Request");
-            System.out.println("6. View Scheduled Interviews");
-            System.out.println("7. Conduct Interview & Submit Rubric Evaluation");
-            System.out.println("8. View Interview Question Bank");
-            System.out.println("9. View My Interview History");
-            System.out.println("10. View My Interviewing Statistics");
-            System.out.println("11. View My Submitted Feedback Records");
-            System.out.println("12. Logout");
-            System.out.print("\nEnter your choice (1-12): ");
-
-            String choice = scanner.nextLine().trim();
-            switch (choice) {
-                case "1":
-                    viewInterviewerProfile(interviewer);
-                    break;
-                case "2":
-                    updateInterviewerProfile(interviewer);
-                    break;
-                case "3":
-                    viewPendingRequests(interviewer);
-                    break;
-                case "4":
-                    acceptInterviewRequest(interviewer);
-                    break;
-                case "5":
-                    rejectInterviewRequest(interviewer);
-                    break;
-                case "6":
-                    viewInterviewerScheduled(interviewer);
-                    break;
-                case "7":
-                    conductAndEvaluateInterview(interviewer);
-                    break;
-                case "8":
-                    viewQuestionBank();
-                    break;
-                case "9":
-                    viewInterviewerHistory(interviewer);
-                    break;
-                case "10":
-                    viewInterviewerStats(interviewer);
-                    break;
-                case "11":
-                    viewInterviewerSubmittedFeedback(interviewer);
-                    break;
-                case "12":
-                    printSuccess("Logging out from Interviewer account...");
-                    active = false;
-                    break;
-                default:
-                    printError("Invalid option.");
-            }
-            if (active) pauseForEnter();
-        }
-    }
-
-    private void viewInterviewerProfile(Interviewer interviewer) {
-        try {
-            Interviewer i = interviewerService.getProfile(interviewer.getInterviewerId());
-            printHeader("INTERVIEWER PROFILE");
-            System.out.println("Interviewer ID     : " + i.getInterviewerId());
-            System.out.println("Full Name          : " + i.getName());
-            System.out.println("Email Address      : " + i.getEmail());
-            System.out.println("Organization       : " + i.getOrganization());
-            System.out.println("Specialization     : " + i.getSpecialization());
-            System.out.println("Experience         : " + i.getExperienceYears() + " years");
-            System.out.println("Expertise          : " + i.getExpertise());
-            System.out.println("Account Status     : " + i.getStatus());
-        } catch (SQLException e) {
-            printError("Error: " + e.getMessage());
-        }
-    }
-
-    private void updateInterviewerProfile(Interviewer interviewer) {
-        printHeader("UPDATE INTERVIEWER PROFILE");
-        try {
-            System.out.print("New Name (" + interviewer.getName() + "): ");
-            String name = scanner.nextLine().trim();
-            if (!name.isEmpty()) interviewer.setName(name);
-
-            System.out.print("New Organization (" + interviewer.getOrganization() + "): ");
-            String org = scanner.nextLine().trim();
-            if (!org.isEmpty()) interviewer.setOrganization(org);
-
-            System.out.print("New Specialization (" + interviewer.getSpecialization() + "): ");
-            String spec = scanner.nextLine().trim();
-            if (!spec.isEmpty()) interviewer.setSpecialization(spec);
-
-            System.out.print("New Experience Years (" + interviewer.getExperienceYears() + "): ");
-            String expStr = scanner.nextLine().trim();
-            if (!expStr.isEmpty()) interviewer.setExperienceYears(Integer.parseInt(expStr));
-
-            System.out.print("New Expertise (" + interviewer.getExpertise() + "): ");
-            String exp = scanner.nextLine().trim();
-            if (!exp.isEmpty()) interviewer.setExpertise(exp);
-
-            interviewerService.updateProfile(interviewer);
-            printSuccess("Profile updated successfully!");
-        } catch (Exception e) {
-            printError("Update failed: " + e.getMessage());
-        }
-    }
-
-    private void viewPendingRequests(Interviewer interviewer) {
-        printHeader("PENDING INTERVIEW REQUESTS");
-        try {
-            List<InterviewRequest> list = interviewerService.getPendingRequests(interviewer.getInterviewerId());
-            if (list.isEmpty()) {
-                System.out.println("No pending requests waiting for your review.");
-                return;
-            }
-            for (InterviewRequest r : list) {
-                System.out.printf("Request #%-3d | Candidate: %-20s (ID: %d) | Type: %-9s | Date: %s at %s%n",
-                        r.getRequestId(), r.getCandidateName(), r.getCandidateId(),
-                        r.getInterviewType(), r.getPreferredDate(), r.getPreferredTime());
-            }
-        } catch (SQLException e) {
-            printError("Error: " + e.getMessage());
-        }
-    }
-
-    private void acceptInterviewRequest(Interviewer interviewer) {
-        printHeader("ACCEPT INTERVIEW REQUEST");
-        viewPendingRequests(interviewer);
-        System.out.print("\nEnter Request ID to accept: ");
-        try {
-            int reqId = Integer.parseInt(scanner.nextLine().trim());
-            Interview inv = interviewerService.acceptRequest(reqId, interviewer.getInterviewerId());
-            printSuccess("Request accepted! Confirmed interview scheduled as Interview #" + inv.getInterviewId() + ".");
-        } catch (Exception e) {
-            printError("Acceptance failed: " + e.getMessage());
-        }
-    }
-
-    private void rejectInterviewRequest(Interviewer interviewer) {
-        printHeader("REJECT INTERVIEW REQUEST");
-        viewPendingRequests(interviewer);
-        System.out.print("\nEnter Request ID to reject: ");
-        try {
-            int reqId = Integer.parseInt(scanner.nextLine().trim());
-            interviewerService.rejectRequest(reqId, interviewer.getInterviewerId());
-            printSuccess("Request #" + reqId + " marked as REJECTED.");
-        } catch (Exception e) {
-            printError("Rejection failed: " + e.getMessage());
-        }
-    }
-
-    private void viewInterviewerScheduled(Interviewer interviewer) {
-        printHeader("SCHEDULED INTERVIEWS");
-        try {
-            List<Interview> list = interviewerService.getScheduledInterviews(interviewer.getInterviewerId());
-            if (list.isEmpty()) {
-                System.out.println("No interviews currently scheduled.");
-                return;
-            }
-            for (Interview inv : list) {
-                System.out.printf("Interview #%-3d | Candidate: %-20s (ID: %d) | Type: %-9s | Date: %s at %s | Status: %s%n",
-                        inv.getInterviewId(), inv.getCandidateName(), inv.getCandidateId(),
-                        inv.getInterviewType(), inv.getInterviewDate(), inv.getInterviewTime(), inv.getInterviewStatus());
-            }
-        } catch (SQLException e) {
-            printError("Error: " + e.getMessage());
-        }
-    }
-
-    private void conductAndEvaluateInterview(Interviewer interviewer) {
-        printHeader("CONDUCT INTERVIEW & SUBMIT EVALUATION");
-        viewInterviewerScheduled(interviewer);
-        try {
-            System.out.print("\nEnter Interview ID to conduct and evaluate: ");
-            int interviewId = Integer.parseInt(scanner.nextLine().trim());
-
-            System.out.println("\nWould you like to review sample questions from Question Bank? (1. Technical | 2. HR | 3. Skip): ");
-            String qChoice = scanner.nextLine().trim();
-            if ("1".equals(qChoice)) {
-                printQuestions(interviewerService.getQuestionsByCategory("TECHNICAL"));
-            } else if ("2".equals(qChoice)) {
-                printQuestions(interviewerService.getQuestionsByCategory("HR"));
-            }
-
-            System.out.println("\n--- EVALUATION RUBRIC (Scores: 0.00 to 100.00) ---");
-            String[] rubricCategories = {
-                    "Technical Knowledge",
-                    "Problem Solving",
-                    "Communication Skills",
-                    "Confidence",
-                    "Logical Thinking",
-                    "Subject Knowledge"
-            };
-
-            List<SkillScore> skillScores = new ArrayList<>();
-            for (String cat : rubricCategories) {
-                System.out.print("Score for " + cat + " (0-100): ");
-                double sc = Double.parseDouble(scanner.nextLine().trim());
-                skillScores.add(new SkillScore(cat, sc));
-            }
-
-            System.out.print("\nAdd subject-specific skill scores (e.g., Java, SQL, DSA, OOP)? (y/n): ");
-            String addSubj = scanner.nextLine().trim();
-            while ("y".equalsIgnoreCase(addSubj)) {
-                System.out.print("Enter Skill / Subject Name (or blank to finish): ");
-                String subjSkill = scanner.nextLine().trim();
-                if (subjSkill.isEmpty()) {
-                    break;
-                }
-                System.out.print("Score for " + subjSkill + " (0-100): ");
-                double subjScore = Double.parseDouble(scanner.nextLine().trim());
-                skillScores.add(new SkillScore(subjSkill, subjScore));
-                System.out.print("Add another subject skill? (y/n): ");
-                addSubj = scanner.nextLine().trim();
-            }
-
-            System.out.print("\nEnter Overall Interview Score (0-100): ");
-            double overallScore = Double.parseDouble(scanner.nextLine().trim());
-
-            System.out.print("Enter Written Qualitative Feedback Remarks: ");
-            String feedback = scanner.nextLine().trim();
-
-            boolean ok = interviewerService.submitEvaluation(interviewId, interviewer.getInterviewerId(), feedback, overallScore, skillScores);
-            if (ok) {
-                printSuccess("Evaluation successfully saved in database! Interview #" + interviewId + " marked as COMPLETED.");
-            }
-        } catch (Exception e) {
-            printError("Evaluation failed: " + e.getMessage());
-        }
-    }
-
-    private void printQuestions(List<Question> questions) {
-        System.out.println("\nAvailable Questions:");
-        for (Question q : questions) {
-            System.out.printf("  - [#%d | %s | %s] %s%n", q.getQuestionId(), q.getDifficulty(), q.getSpecialization(), q.getQuestionText());
-        }
-    }
-
-    private void viewQuestionBank() {
-        printHeader("QUESTION BANK");
-        try {
-            List<Question> list = interviewerService.getAllQuestions();
-            for (Question q : list) {
-                System.out.printf("[#%-2d | %-9s | %-6s | %-20s] %s%n",
-                        q.getQuestionId(), q.getCategory(), q.getDifficulty(), q.getSpecialization(), q.getQuestionText());
-            }
-        } catch (SQLException e) {
-            printError("Error: " + e.getMessage());
-        }
-    }
-
-    private void viewInterviewerHistory(Interviewer interviewer) {
-        printHeader("MY INTERVIEW CONDUCTING HISTORY");
-        try {
-            List<Interview> list = interviewerService.getInterviewHistory(interviewer.getInterviewerId());
-            if (list.isEmpty()) {
-                System.out.println("No interview records found.");
-                return;
-            }
-            for (Interview inv : list) {
-                String scoreDisplay = inv.getOverallScore() != null ? String.format("%.2f / 100", inv.getOverallScore()) : "N/A";
-                System.out.printf("Interview #%-3d | Candidate: %-20s | Date: %s %s | Status: %-9s | Score Awarded: %s%n",
-                        inv.getInterviewId(), inv.getCandidateName(), inv.getInterviewDate(),
-                        inv.getInterviewTime(), inv.getInterviewStatus(), scoreDisplay);
-            }
-        } catch (SQLException e) {
-            printError("Error: " + e.getMessage());
-        }
-    }
-
-    private void viewInterviewerStats(Interviewer interviewer) {
-        try {
-            InterviewerStatistics stats = interviewerService.getStatistics(interviewer.getInterviewerId());
-            System.out.println(stats.toFormattedReport());
-        } catch (SQLException e) {
-            printError("Error: " + e.getMessage());
-        }
-    }
-
-    private void viewInterviewerSubmittedFeedback(Interviewer interviewer) {
-        printHeader("MY SUBMITTED INTERVIEW FEEDBACK RECORDS");
-        try {
-            List<InterviewFeedback> list = interviewerService.getMySubmittedFeedback(interviewer.getInterviewerId());
-            if (list.isEmpty()) {
-                System.out.println("You have not submitted any evaluations yet.");
-                return;
-            }
-            for (InterviewFeedback fb : list) {
-                System.out.println(fb.toFormattedReport());
-            }
-        } catch (SQLException e) {
-            printError("Error loading submitted feedback: " + e.getMessage());
-        }
-    }
-
     // ==================== ADMIN DASHBOARD ====================
 
     private void adminDashboard(Admin admin) {
         boolean active = true;
         while (active) {
             printHeader("ADMINISTRATOR CONTROL PANEL");
-            System.out.println("1. View All Registered Users & Roles");
-            System.out.println("2. Activate / Deactivate User Account");
-            System.out.println("3. View All Candidates");
-            System.out.println("4. View All Interviewers");
-            System.out.println("5. Add New Interviewer Account");
-            System.out.println("6. Manage Interview Question Bank");
-            System.out.println("7. View All Interviews & Requests");
-            System.out.println("8. Manage Placement Drives & Companies");
-            System.out.println("9. View Student Placement Applications");
-            System.out.println("10. View Global System Analytics");
-            System.out.println("11. View Interview Feedback Records");
-            System.out.println("12. Logout");
-            System.out.print("\nEnter your choice (1-12): ");
+            System.out.println("1.  View All Registered Users & Roles");
+            System.out.println("2.  Activate / Deactivate User Account");
+            System.out.println("3.  View All Candidates");
+            System.out.println("4.  Manage AI & Interview Question Bank");
+            System.out.println("5.  View All AI Interview Sessions & Feedback");
+            System.out.println("6.  View Historical Interview Feedback Records");
+            System.out.println("7.  Manage Placement Drives & Companies");
+            System.out.println("8.  View Student Placement Applications");
+            System.out.println("9.  View Global System Analytics");
+            System.out.println("10. Logout");
+            System.out.print("\nEnter your choice (1-10): ");
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
@@ -1045,30 +638,24 @@ public class ConsoleUI {
                     viewAllCandidates();
                     break;
                 case "4":
-                    viewAllInterviewersAdmin();
-                    break;
-                case "5":
-                    addNewInterviewer();
-                    break;
-                case "6":
                     manageQuestionBank(admin);
                     break;
-                case "7":
-                    viewAllInterviewsAdmin();
+                case "5":
+                    viewAllAISessionsAdmin();
                     break;
-                case "8":
-                    managePlacementDrives();
-                    break;
-                case "9":
-                    viewAllApplicationsAdmin();
-                    break;
-                case "10":
-                    viewSystemStatistics();
-                    break;
-                case "11":
+                case "6":
                     viewAllFeedbackAdmin();
                     break;
-                case "12":
+                case "7":
+                    managePlacementDrives();
+                    break;
+                case "8":
+                    viewAllApplicationsAdmin();
+                    break;
+                case "9":
+                    viewSystemStatistics();
+                    break;
+                case "10":
                     printSuccess("Logging out from Admin panel...");
                     active = false;
                     break;
@@ -1122,46 +709,39 @@ public class ConsoleUI {
         }
     }
 
-    private void viewAllInterviewersAdmin() {
-        printHeader("ALL INTERVIEWERS");
+    private void viewAllAISessionsAdmin() {
+        printHeader("ALL AI INTERVIEW SESSIONS (ADMIN VIEW)");
         try {
-            List<Interviewer> list = adminService.getAllInterviewers();
-            for (Interviewer i : list) {
-                System.out.printf("Interviewer #%-3d | %-20s | Org: %-20s | Spec: %-18s | Exp: %d yrs%n",
-                        i.getInterviewerId(), i.getName(), i.getOrganization(), i.getSpecialization(), i.getExperienceYears());
+            List<AIInterviewSession> sessions = adminService.getAllAISessions();
+            if (sessions.isEmpty()) {
+                System.out.println("No AI interview sessions recorded yet.");
+                return;
             }
-        } catch (SQLException e) {
-            printError("Error: " + e.getMessage());
-        }
-    }
+            System.out.println("Total AI Sessions: " + sessions.size());
+            for (AIInterviewSession s : sessions) {
+                System.out.printf("Session #%-3d | Candidate: %-18s | Role: %-18s | Skills: %-14s | Score: %6.2f | Mode: %s%n",
+                        s.getSessionId(), s.getCandidateName(), s.getJobRole(), s.getTargetSkills(),
+                        s.getOverallScore() != null ? s.getOverallScore() : 0.0, s.getEvaluationMode());
+            }
 
-    private void addNewInterviewer() {
-        printHeader("ADD NEW INTERVIEWER ACCOUNT");
-        try {
-            System.out.print("Full Name: ");
-            String name = scanner.nextLine();
-            System.out.print("Email Address: ");
-            String email = scanner.nextLine();
-            System.out.print("Password: ");
-            String pass = scanner.nextLine();
-            System.out.print("Organization / Company: ");
-            String org = scanner.nextLine();
-            System.out.print("Specialization (e.g. Software Engineering): ");
-            String spec = scanner.nextLine();
-            System.out.print("Years of Experience: ");
-            int exp = Integer.parseInt(scanner.nextLine().trim());
-            System.out.print("Expertise Description: ");
-            String expertise = scanner.nextLine();
-
-            Interviewer inv = adminService.addInterviewer(name, email, pass, expertise, exp, spec, org);
-            printSuccess("Interviewer account created successfully! Interviewer ID: " + inv.getInterviewerId());
+            System.out.print("\nEnter Session ID for full AI report (or press Enter to skip): ");
+            String input = scanner.nextLine().trim();
+            if (!input.isEmpty()) {
+                int sid = Integer.parseInt(input);
+                AIInterviewSession details = adminService.getAISessionDetails(sid);
+                if (details != null) {
+                    System.out.println("\n" + details.generateEvaluationSummary());
+                } else {
+                    printError("AI Session #" + sid + " not found.");
+                }
+            }
         } catch (Exception e) {
-            printError("Failed to add interviewer: " + e.getMessage());
+            printError("Error loading AI sessions: " + e.getMessage());
         }
     }
 
     private void manageQuestionBank(Admin admin) {
-        printHeader("MANAGE QUESTION BANK");
+        printHeader("MANAGE AI & INTERVIEW QUESTION BANK");
         System.out.println("1. View All Questions");
         System.out.println("2. Add New Question");
         System.out.println("3. Delete Question");
@@ -1172,8 +752,9 @@ public class ConsoleUI {
             if ("1".equals(ch)) {
                 List<Question> list = adminService.getAllQuestions();
                 for (Question q : list) {
-                    System.out.printf("[#%-2d | %-9s | %-6s | %-15s] %s%n",
-                            q.getQuestionId(), q.getCategory(), q.getDifficulty(), q.getSpecialization(), q.getQuestionText());
+                    System.out.printf("[#%-2d | %-9s | %-18s | %-8s | %-6s] %s%n",
+                            q.getQuestionId(), q.getCategory(), q.getJobRole(), q.getSubject(),
+                            q.getDifficulty(), q.getQuestionText());
                 }
             } else if ("2".equals(ch)) {
                 System.out.print("Category (1. TECHNICAL | 2. HR): ");
@@ -1183,23 +764,27 @@ public class ConsoleUI {
                 System.out.print("Difficulty (EASY | MEDIUM | HARD): ");
                 String diff = scanner.nextLine().trim();
 
+                System.out.print("Target Job Role (e.g. Backend Developer, Software Engineer) [default Software Engineer]: ");
+                String jobRole = scanner.nextLine().trim();
+                if (jobRole.isEmpty()) jobRole = "Software Engineer";
+
                 System.out.print("Specialization / Topic: ");
                 String spec = scanner.nextLine().trim();
 
-                System.out.print("Subject for Mock Mode (e.g., Java, SQL, DSA, OOP, HR) [default General]: ");
+                System.out.print("Skill / Subject (e.g., Java, SQL, DSA, OOP, HR) [default General]: ");
                 String subject = scanner.nextLine().trim();
                 if (subject.isEmpty()) subject = "General";
 
                 System.out.print("Question Text: ");
                 String text = scanner.nextLine().trim();
 
-                System.out.print("Expected Keywords (comma-separated, optional for Mock Mode): ");
+                System.out.print("Expected Keywords (comma-separated, for AI evaluation): ");
                 String keywords = scanner.nextLine().trim();
 
-                System.out.print("Sample/Model Answer (optional for Mock Mode): ");
+                System.out.print("Sample/Model Answer (optional): ");
                 String sampleAns = scanner.nextLine().trim();
 
-                Question q = adminService.addQuestion(text, category, diff, spec, subject,
+                Question q = adminService.addQuestion(text, category, diff, spec, subject, jobRole,
                         keywords.isEmpty() ? null : keywords,
                         sampleAns.isEmpty() ? null : sampleAns,
                         admin.getUserId());

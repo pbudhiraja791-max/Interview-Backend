@@ -304,13 +304,28 @@ public class ConsoleUI {
     private void startAIInterview(Candidate candidate) {
         printHeader("AI INTERVIEWER (" + aiInterviewerService.getActiveEngineMode() + ")");
         try {
-            List<String> roles = aiInterviewerService.getAvailableJobRoles();
-            if (!roles.isEmpty()) {
-                System.out.println("Suggested Job Roles: " + String.join(" | ", roles));
+            List<String> dbRoles = aiInterviewerService.getAvailableJobRoles();
+            List<String> roles = new ArrayList<>();
+            roles.add("Backend Developer");
+            roles.add("Software Engineer");
+            for (String r : dbRoles) {
+                if (!"Backend Developer".equalsIgnoreCase(r) && !"Software Engineer".equalsIgnoreCase(r)) {
+                    roles.add(r);
+                }
             }
-            System.out.print("Enter Target Job Role (e.g. Backend Developer, Software Engineer): ");
-            String jobRole = scanner.nextLine().trim();
-            if (jobRole.isEmpty()) jobRole = "Software Engineer";
+            System.out.println("Select Target Job Role:");
+            for (int i = 0; i < roles.size(); i++) {
+                System.out.printf("  %d. %s%n", i + 1, roles.get(i));
+            }
+            System.out.print("Enter choice (1-" + roles.size() + " or custom role name): ");
+            String roleInput = scanner.nextLine().trim();
+            String jobRole = "Software Engineer";
+            Integer roleIdx = InputValidator.parseInteger(roleInput);
+            if (roleIdx != null && roleIdx >= 1 && roleIdx <= roles.size()) {
+                jobRole = roles.get(roleIdx - 1);
+            } else if (!roleInput.isEmpty()) {
+                jobRole = roleInput;
+            }
 
             List<String> availableSkills = aiInterviewerService.getAvailableSkills();
             if (!availableSkills.isEmpty()) {

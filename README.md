@@ -1,30 +1,43 @@
-# InterviewHub – Multi-Interviewer Interview Management & Performance Tracking System
+# InterviewHub – AI-Powered Interview Management & Skill Gap Platform
 
-> **A Pure Core Java 17 + JDBC + MySQL Console-Based Academic Application**  
-> Designed and architected for 2nd Year Computer Science Engineering Evaluation (35 Marks across 5 Milestones).
+> **A Pure Core Java 17 + JDBC + MySQL Console-Based Application**  
+> Transformed into an **AI-Powered Interview & Performance Analytics Platform** built on Object-Oriented Design, DAO Architecture, Java Collections, and Multithreading.
 
 ---
 
 ## 📌 Project Overview
-**InterviewHub** is a two-sided interview coordination, evaluation, and performance analytics platform that connects candidates with multiple interviewers. Candidates request interviews across Technical and HR categories, attend scheduled rounds, receive rubric-based scoring (0–100) and written qualitative feedback, and track performance progression over time. Concurrently, interviewers manage pending requests, conduct interviews using standardized question banks, and evaluate candidate competencies. System governance and campus placement drive eligibility are coordinated by the Administrator.
+**InterviewHub** is an AI-driven technical and behavioral interview preparation and evaluation platform. Candidates select a target **Job Role** and **Skills**, complete interactive one-on-one interviews conducted by the **AI Interviewer**, receive rubric-based scoring (`0–100`), per-question strengths/weaknesses, and detailed feedback, practice independently in **Mock Interview Mode**, and track progression through **AI-Powered Skill Gap Analysis**. Administrators manage users, candidates, the role/skill-tagged question bank, campus placement drives, and global platform analytics.
+
+### Key Features
+1. **AI Interviewer (`LocalAIEngine` + Optional `ExternalAIProvider`)**:
+   - Generates and selects role- and skill-specific interview questions (`Backend Developer`, `Software Engineer`, `Java`, `SQL`, `DSA`, `OOP`, `HR`, etc.).
+   - Asks questions one by one, evaluates candidate responses, assigns scores (`0–100`), identifies strengths & weaknesses, and generates comprehensive feedback.
+   - Persists sessions, generated questions, answers, and evaluations in MySQL (`ai_interview_sessions`, `ai_interview_answers`).
+   - Optionally connects to an OpenAI-compatible API via `AI_API_KEY` environment variable (never hardcoded) with automatic fallback to `LocalAIEngine`.
+2. **Mock Interview Mode**:
+   - Independent subject- and difficulty-filtered practice sessions with automated keyword + depth scoring, model answer hints, and persistent history (`mock_interviews`, `mock_interview_answers`).
+3. **AI-Powered Skill Gap Analysis**:
+   - Aggregates scores chronologically across AI Interviews, Mock Interviews, and historical evaluations.
+   - Classifies competencies into **Strong ($\ge 75\%$)**, **Developing ($60\text{--}74.99\%$)**, and **Weak / Priority Gaps ($< 60\%$)**, tracks multi-attempt trends, recommends matching practice questions from MySQL, and persists snapshots in `skill_analysis`.
+4. **Admin Governance & Placement Drives**:
+   - Full Question Bank CRUD (`job_role`, `subject`, `expected_keywords`, `sample_answer`), Candidate management, AI Interview session & historical feedback inspection, Placement Drive eligibility evaluation (`Eligible`), and global `SystemStatistics`.
 
 ---
 
 ## 🛠️ Technology Stack
-- **Language**: Java 17 (Pure Core Java, Object-Oriented Architecture)
-- **Database**: MySQL 8.0+
-- **Connectivity**: JDBC (MySQL Connector/J 8.3.0)
-- **Build & Dependency Management**: Apache Maven 3.9+
-- **Testing**: JUnit 5 (JUnit Jupiter 5.10.2)
-- **Interface**: Menu-driven Interactive Console Application (Scanner over System.in)
-- **Security**: PBKDF2 with HMAC-SHA256 Password Hashing (Java Cryptography Architecture)
+- **Language**: Java 17 (Pure Core Java, OOP Strategy Pattern & Interfaces)
+- **Database**: MySQL 8.0+ (16 Normalized Tables in 3NF)
+- **Connectivity**: JDBC (MySQL Connector/J 8.3.0) with `PreparedStatement` & ACID Transactions
+- **Build & Testing**: Apache Maven 3.9+ & JUnit 5 (JUnit Jupiter 5.10.2)
+- **Interface**: Menu-driven Interactive Console Application (`Scanner` over `System.in`)
+- **Security**: `PBKDF2WithHmacSHA256` Password Hashing + Environment-based AI API Key Configuration
 
 ---
 
 ## 📂 Project Architecture
 
 ```
-InterviewHub/
+Interview-Backend/
 ├── src/
 │   ├── main/
 │   │   ├── java/
@@ -33,61 +46,52 @@ InterviewHub/
 │   │   │       ├── collections/
 │   │   │       │   └── CollectionManager.java         # Milestone 2 Collections
 │   │   │       ├── dao/
+│   │   │       │   ├── AIInterviewDAO.java            # AI Sessions & Answers (ACID Tx)
 │   │   │       │   ├── ApplicationDAO.java
 │   │   │       │   ├── CandidateDAO.java
 │   │   │       │   ├── CompanyDAO.java
-│   │   │       │   ├── FeedbackDAO.java               # JDBC Transactions & Analytics
+│   │   │       │   ├── FeedbackDAO.java               # Historical Feedback & System Stats
 │   │   │       │   ├── InterviewDAO.java
 │   │   │       │   ├── InterviewRequestDAO.java
-│   │   │       │   ├── InterviewerDAO.java
+│   │   │       │   ├── InterviewerDAO.java            # Legacy Historical DAO
+│   │   │       │   ├── MockInterviewDAO.java          # Mock Practice Persistence
 │   │   │       │   ├── PlacementDriveDAO.java
-│   │   │       │   ├── QuestionDAO.java
+│   │   │       │   ├── QuestionDAO.java               # Role/Subject Question Bank
+│   │   │       │   ├── SkillAnalysisDAO.java          # Persisted Skill Gap Snapshots
 │   │   │       │   └── UserDAO.java
 │   │   │       ├── database/
 │   │   │       │   └── DBConnection.java              # JDBC Connection Manager
 │   │   │       ├── exceptions/                        # Domain Custom Exceptions
-│   │   │       │   ├── DuplicateRecordException.java
-│   │   │       │   ├── InterviewBookingException.java
-│   │   │       │   ├── InterviewNotFoundException.java
-│   │   │       │   ├── InvalidEmailException.java
-│   │   │       │   ├── InvalidScoreException.java
-│   │   │       │   ├── InvalidStudentException.java
-│   │   │       │   └── UnauthorizedAccessException.java
 │   │   │       ├── interfaces/
+│   │   │       │   ├── AIInterviewEngine.java         # AI Question & Evaluation Contract
 │   │   │       │   ├── Eligible.java                  # Academic Rubric Interface
-│   │   │       │   └── Evaluatable.java               # Evaluation Reporting Interface
+│   │   │       │   └── Evaluatable.java               # Implemented by AI & Mock Sessions
 │   │   │       ├── model/                             # Encapsulated Domain Models
+│   │   │       │   ├── AIInterviewAnswer.java
+│   │   │       │   ├── AIInterviewSession.java
 │   │   │       │   ├── Admin.java
-│   │   │       │   ├── Application.java
 │   │   │       │   ├── Candidate.java
 │   │   │       │   ├── CandidateStatistics.java
-│   │   │       │   ├── Company.java
-│   │   │       │   ├── Interview.java
-│   │   │       │   ├── InterviewFeedback.java
-│   │   │       │   ├── InterviewRequest.java
-│   │   │       │   ├── Interviewer.java
-│   │   │       │   ├── InterviewerStatistics.java
-│   │   │       │   ├── PlacementDrive.java
+│   │   │       │   ├── MockInterview.java
+│   │   │       │   ├── MockInterviewAnswer.java
 │   │   │       │   ├── Question.java
-│   │   │       │   ├── SkillScore.java
+│   │   │       │   ├── SkillGapReport.java
+│   │   │       │   ├── SubjectPerformance.java
 │   │   │       │   ├── Student.java
 │   │   │       │   ├── SystemStatistics.java
 │   │   │       │   └── User.java
 │   │   │       ├── service/                           # Business Logic Layer
+│   │   │       │   ├── AIInterviewerService.java
 │   │   │       │   ├── AdminService.java
-│   │   │       │   ├── AuthService.java
+│   │   │       │   ├── AuthService.java               # Admin & Candidate Authentication
 │   │   │       │   ├── CandidateService.java
-│   │   │       │   └── InterviewerService.java
-│   │   │       ├── threads/                           # Milestones 3 & 4
-│   │   │       │   ├── AsyncPipelineManager.java      # Producer-Consumer & Executor
-│   │   │       │   ├── InterviewReservationTask.java
-│   │   │       │   ├── InterviewTask.java
-│   │   │       │   ├── SlotManager.java               # Synchronized Critical Section
-│   │   │       │   ├── TaskConsumer.java
-│   │   │       │   ├── TaskProducer.java
-│   │   │       │   └── TaskQueue.java
+│   │   │       │   ├── ExternalAIProvider.java        # Optional Env-Configured LLM Client
+│   │   │       │   ├── LocalAIEngine.java             # Default Core Java AI Engine
+│   │   │       │   ├── MockInterviewService.java
+│   │   │       │   └── SkillGapService.java
+│   │   │       ├── threads/                           # Milestones 3 & 4 Concurrency
 │   │   │       ├── ui/
-│   │   │       │   └── ConsoleUI.java                 # Menu-driven Console Interface
+│   │   │       │   └── ConsoleUI.java                 # Role-Based Console Interface
 │   │   │       └── utils/
 │   │   │           ├── InputValidator.java
 │   │   │           └── PasswordUtil.java              # PBKDF2 Hashing
@@ -97,68 +101,71 @@ InterviewHub/
 │   └── test/
 │       └── java/com/interviewhub/
 │           ├── collections/CollectionsTest.java
+│           ├── features/
+│           │   ├── AIInterviewerTest.java
+│           │   └── MockAndSkillGapTest.java
 │           ├── oop/ModelValidationTest.java
 │           └── threads/
 │               ├── AsyncPipelineTest.java
 │               └── ConcurrencyTest.java
 ├── database/
-│   ├── schema.sql                                     # Complete 3NF DDL Script
-│   └── sample_data.sql                                # Realistic Seed Records
+│   ├── schema.sql                                     # Complete 16-Table 3NF DDL Script
+│   ├── sample_data.sql                                # Seed Records (Users, AI, Mock, Skills)
+│   ├── migration_upgrade.sql                          # Non-Destructive DB Upgrade Script
+│   └── demo_queries.sql                               # MySQL Workbench Presentation Queries
 ├── documentation/
-│   ├── project_overview.md                            # Comprehensive Architecture
-│   ├── class_diagram.md                               # Mermaid Diagrams & OOP
-│   ├── database_design.md                             # ER Diagrams & Schemas
-│   ├── testing_evidence.md                            # Test Runs & Analysis
-│   └── viva_preparation.md                           # Beginner-Friendly Viva Q&A
-├── pom.xml                                            # Maven Configuration
-├── mvnw.cmd                                           # Maven Wrapper for Windows
-├── .gitignore
+│   ├── project_overview.md
+│   ├── class_diagram.md
+│   ├── database_design.md                             # Updated 16-Table ER Diagram & Docs
+│   ├── testing_evidence.md
+│   └── viva_preparation.md
+├── pom.xml
+├── mvnw.cmd
+├── run.bat
 └── README.md
 ```
 
 ---
 
-## 🎓 Academic Assessment Milestones (35 Marks)
+## 🎓 Academic Assessment Milestones
 
-| Milestone | Topics Covered | Marks | Implementation |
-| :--- | :--- | :---: | :--- |
-| **Milestone 1** | OOP, Inheritance, Interfaces, Strings, Custom Exceptions | 8 | `User` -> `Student` -> `Candidate`, `Eligible` in `PlacementDrive`, `Evaluatable` in `Interview`, custom exceptions, regex & `StringBuilder`. |
-| **Milestone 2** | Java Collections & Record Management | 6 | `ArrayList`, `HashMap` fast lookup, `HashSet` duplicate prevention, `Comparator` sorting, Iterator removal, Top 5 ranking. |
-| **Milestone 3** | Multithreading & Synchronization | 7 | `SlotManager` synchronized critical section, atomic check-and-decrement, 5 threads competing for 2 slots test. |
-| **Milestone 4** | Producer-Consumer & Executor Framework | 6 | `TaskQueue` with `wait()` in `while` loop & `notifyAll()`, `ExecutorService` fixed thread pool with `Callable`/`Future`. |
-| **Milestone 5** | JDBC & MySQL Relational Database | 8 | 11 relational tables, DAO pattern, 100% `PreparedStatement`, atomic JDBC transaction in `FeedbackDAO`. |
+| Milestone | Topics Covered | Implementation |
+| :--- | :--- | :--- |
+| **Milestone 1** | OOP, Inheritance, Interfaces, Custom Exceptions | `User` → `Student` → `Candidate`, `Eligible` in `PlacementDrive`, `Evaluatable` in `AIInterviewSession`/`MockInterview`/`Interview`, `AIInterviewEngine` strategy pattern. |
+| **Milestone 2** | Java Collections & Record Management | `ArrayList`, `HashMap` lookup caches, `HashSet` uniqueness, `Comparator` sorting, multi-source score aggregation in `SkillGapService`. |
+| **Milestone 3** | Multithreading & Synchronization | `SlotManager` synchronized critical section preventing race conditions (`5` threads competing for `2` slots). |
+| **Milestone 4** | Producer-Consumer & Executor Framework | `TaskQueue` (`wait()`/`notifyAll()`), `ExecutorService` fixed thread pool with `Callable`/`Future`. |
+| **Milestone 5** | JDBC & MySQL Relational Database | 16 normalized tables, DAO pattern, 100% `PreparedStatement`, atomic ACID transactions in `AIInterviewDAO`, `MockInterviewDAO`, `FeedbackDAO`, and `SkillAnalysisDAO`. |
 
 ---
 
 ## 🚀 Setup & Execution Guide
 
 ### 1. Database Configuration
-1. Open MySQL Command Line or MySQL Workbench:
+1. **Fresh setup** in MySQL Workbench or CLI:
    ```sql
    SOURCE database/schema.sql;
    SOURCE database/sample_data.sql;
    ```
-2. Create `src/main/resources/database.properties` (or copy from `.example`):
+   *(Or run `database/migration_upgrade.sql` to upgrade an existing `interviewhub_db` without deleting records.)*
+2. Configure `src/main/resources/database.properties` (copied from `database.properties.example`):
    ```properties
    db.url=jdbc:mysql://localhost:3306/interviewhub_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
    db.user=root
    db.password=YOUR_MYSQL_PASSWORD_HERE
    ```
+3. *(Optional)* Enable an external OpenAI-compatible AI endpoint via environment variables (never hardcoded):
+   ```powershell
+   $env:AI_API_KEY="your_api_key"
+   ```
 
-### 2. Compile, Test & Run via Maven
-Open a terminal in the project directory:
-
+### 2. Compile, Test & Run
 ```powershell
-# 1. Clean and Compile
-.\mvnw.cmd clean compile
+# Run directly with compiled bin/
+.\run.bat
 
-# 2. Run Automated JUnit Test Suite (13/13 tests)
-.\mvnw.cmd test
-
-# 3. Package Executable JAR
-.\mvnw.cmd clean package
-
-# 4. Run Application Directly
+# Or via Maven (when Maven is installed)
+.\mvnw.cmd clean test
 .\mvnw.cmd exec:java
 ```
 
@@ -169,7 +176,8 @@ Open a terminal in the project directory:
 | Role | Email | Password | Details |
 | :--- | :--- | :--- | :--- |
 | **Admin** | `admin@interviewhub.com` | `Admin@123` | System Administrator |
-| **Interviewer** | `sarah.swe@techcorp.com` | `Password@123` | Dr. Sarah Jenkins (TechCorp, SWE) |
-| **Interviewer** | `david.hr@globalhire.com` | `Password@123` | David Miller (GlobalHire, HR) |
 | **Candidate** | `rahul.sharma@college.edu` | `Password@123` | Rahul Sharma (STU202401, CS) |
 | **Candidate** | `ananya.patel@college.edu` | `Password@123` | Ananya Patel (STU202402, IT) |
+| **Candidate** | `vikram.singh@college.edu` | `Password@123` | Vikram Singh (STU202403, CS) |
+
+*(Legacy human `INTERVIEWER` accounts are retired; candidates interact directly with the **AI Interviewer**.)*

@@ -8,6 +8,8 @@ import com.interviewhub.service.AdminService;
 import com.interviewhub.service.AuthService;
 import com.interviewhub.service.CandidateService;
 import com.interviewhub.service.InterviewerService;
+import com.interviewhub.service.MockInterviewService;
+import com.interviewhub.service.SkillGapService;
 import com.interviewhub.threads.AsyncPipelineManager;
 import com.interviewhub.threads.InterviewReservationTask;
 import com.interviewhub.utils.InputValidator;
@@ -29,6 +31,8 @@ public class ConsoleUI {
     private final CandidateService candidateService;
     private final InterviewerService interviewerService;
     private final AdminService adminService;
+    private final MockInterviewService mockInterviewService;
+    private final SkillGapService skillGapService;
     private final CollectionManager collectionManager;
 
     public ConsoleUI(Scanner scanner) {
@@ -37,6 +41,8 @@ public class ConsoleUI {
         this.candidateService = new CandidateService();
         this.interviewerService = new InterviewerService();
         this.adminService = new AdminService();
+        this.mockInterviewService = new MockInterviewService();
+        this.skillGapService = new SkillGapService();
         this.collectionManager = new CollectionManager();
     }
 
@@ -270,8 +276,12 @@ public class ConsoleUI {
             System.out.println("10. View My Comprehensive Performance Report");
             System.out.println("11. View Campus Placement Drives & Apply (Milestone 1)");
             System.out.println("12. View My Placement Drive Applications");
-            System.out.println("13. Logout");
-            System.out.print("\nEnter your choice (1-13): ");
+            System.out.println("13. Start Mock Interview (Self-Practice Mode)");
+            System.out.println("14. View Mock Interview History & Scores");
+            System.out.println("15. View My Complete Interview Feedback History");
+            System.out.println("16. View Skill Gap Analysis & Improvement Plan");
+            System.out.println("17. Logout");
+            System.out.print("\nEnter your choice (1-17): ");
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
@@ -312,6 +322,18 @@ public class ConsoleUI {
                     viewMyApplications(candidate);
                     break;
                 case "13":
+                    startMockInterview(candidate);
+                    break;
+                case "14":
+                    viewMockInterviewHistory(candidate);
+                    break;
+                case "15":
+                    viewCandidateAllFeedbackHistory(candidate);
+                    break;
+                case "16":
+                    viewCandidateSkillGapReport(candidate);
+                    break;
+                case "17":
                     printSuccess("Logging out from Candidate account...");
                     active = false;
                     break;
@@ -575,6 +597,121 @@ public class ConsoleUI {
         }
     }
 
+    private void startMockInterview(Candidate candidate) {
+        printHeader("MOCK INTERVIEW MODE (SELF-PRACTICE)");
+        try {
+            List<String> subjects = mockInterviewService.getAvailableSubjects();
+            if (subjects.isEmpty()) {
+                System.out.println("No practice questions found in the Question Bank.");
+                return;
+            }
+
+            System.out.println("Available Subjects:");
+            for (int i = 0; i < subjects.size(); i++) {
+                System.out.printf("  %d. %s%n", i + 1, subjects.get(i));
+            }
+            System.out.print("Select Subject (number or name): ");
+            String subjInput = scanner.nextLine().trim();
+            String selectedSubject = subjInput;
+            Integer subjIdx = InputValidator.parseInteger(subjInput);
+            if (subjIdx != null && subjIdx >= 1 && subjIdx <= subjects.size()) {
+                selectedSubject = subjects.get(subjIdx - 1);
+            }
+
+            System.out.print("Select Difficulty (ALL | EASY | MEDIUM | HARD) [default ALL]: ");
+            String diffInput = scanner.nextLine().trim().toUpperCase();
+            if (diffInput.isEmpty()) {
+                diffInput = "ALL";
+            }
+
+            List<Question> questions = mockInterviewService.getPracticeQuestions(selectedSubject, diffInput, 5);
+            if (questions.isEmpty()) {
+                printError("No questions found for Subject '" + selectedSubject + "' with Difficulty '" + diffInput + "'.");
+                return;
+            }
+
+            System.out.println("\nStarting Mock Interview in [" + selectedSubject + "] (" + questions.size() + " questions).");
+            System.out.println("Type your answer for each question and press [ENTER].\n");
+
+            List<MockInterviewAnswer> answers = new ArrayList<>();
+            int qNum = 1;
+            for (Question q : questions) {
+                System.out.println("--------------------------------------------------------------");
+                System.out.printf("Question %d/%d [%s | %s]:%n", qNum++, questions.size(), q.getDifficulty(), q.getSpecialization());
+                System.out.println(q.getQuestionText());
+                System.out.print("\nYour Answer: ");
+                String ansText = scanner.nextLine();
+
+                MockInterviewAnswer evaluated = mockInterviewService.evaluateAnswer(q, ansText);
+                answers.add(evaluated);
+
+                System.out.printf("-> Score: %.2f / 100.00 | %s%n", evaluated.getScoreAwarded(), evaluated.getEvaluationNotes());
+                if (q.getSampleAnswer() != null && !q.getSampleAnswer().isEmpty()) {
+                    System.out.println("-> Model Answer: " + q.getSampleAnswer());
+                }
+            }
+
+            MockInterview completed = mockInterviewService.completeMockInterview(
+                    candidate.getCandidateId(), selectedSubject, diffInput, answers);
+            System.out.println("\n" + completed.generateEvaluationSummary());
+            printSuccess("Mock interview saved to your history (Session #" + completed.getMockInterviewId() + ").");
+        } catch (Exception e) {
+            printError("Mock interview error: " + e.getMessage());
+        }
+    }
+
+    private void viewMockInterviewHistory(Candidate candidate) {
+        printHeader("MY MOCK INTERVIEW HISTORY");
+        try {
+            List<MockInterview> history = mockInterviewService.getCandidateMockHistory(candidate.getCandidateId());
+            if (history.isEmpty()) {
+                System.out.println("You have not completed any mock interviews yet.");
+                return;
+            }
+            for (MockInterview m : history) {
+                System.out.printf("Session #%-3d | Subject: %-12s | Difficulty: %-6s | Qs: %-2d | Score: %6.2f/100 | Date: %s%n",
+                        m.getMockInterviewId(), m.getSubject(), m.getDifficulty(),
+                        m.getTotalQuestions(), m.getOverallScore() != null ? m.getOverallScore() : 0.0,
+                        m.getStartedAt());
+            }
+
+            System.out.print("\nInspect detailed Q&A breakdown for a Session ID (or press Enter to skip): ");
+            String idInput = scanner.nextLine().trim();
+            if (!idInput.isEmpty()) {
+                int sessionId = Integer.parseInt(idInput);
+                MockInterview details = mockInterviewService.getMockInterviewDetails(sessionId, candidate.getCandidateId());
+                System.out.println("\n" + details.generateEvaluationSummary());
+            }
+        } catch (Exception e) {
+            printError("Error loading mock history: " + e.getMessage());
+        }
+    }
+
+    private void viewCandidateAllFeedbackHistory(Candidate candidate) {
+        printHeader("MY COMPLETE INTERVIEW FEEDBACK HISTORY");
+        try {
+            List<InterviewFeedback> history = candidateService.getAllMyFeedback(candidate.getCandidateId());
+            if (history.isEmpty()) {
+                System.out.println("No interviewer feedback records found yet.");
+                return;
+            }
+            for (InterviewFeedback fb : history) {
+                System.out.println(fb.toFormattedReport());
+            }
+        } catch (SQLException e) {
+            printError("Failed to retrieve feedback history: " + e.getMessage());
+        }
+    }
+
+    private void viewCandidateSkillGapReport(Candidate candidate) {
+        try {
+            SkillGapReport report = skillGapService.analyzeCandidateSkillGaps(candidate.getCandidateId());
+            System.out.println("\n" + report.toFormattedReport());
+        } catch (SQLException e) {
+            printError("Failed to generate skill gap analysis: " + e.getMessage());
+        }
+    }
+
     // ==================== INTERVIEWER DASHBOARD ====================
 
     private void interviewerDashboard(Interviewer interviewer) {
@@ -591,8 +728,9 @@ public class ConsoleUI {
             System.out.println("8. View Interview Question Bank");
             System.out.println("9. View My Interview History");
             System.out.println("10. View My Interviewing Statistics");
-            System.out.println("11. Logout");
-            System.out.print("\nEnter your choice (1-11): ");
+            System.out.println("11. View My Submitted Feedback Records");
+            System.out.println("12. Logout");
+            System.out.print("\nEnter your choice (1-12): ");
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
@@ -627,6 +765,9 @@ public class ConsoleUI {
                     viewInterviewerStats(interviewer);
                     break;
                 case "11":
+                    viewInterviewerSubmittedFeedback(interviewer);
+                    break;
+                case "12":
                     printSuccess("Logging out from Interviewer account...");
                     active = false;
                     break;
@@ -778,6 +919,21 @@ public class ConsoleUI {
                 skillScores.add(new SkillScore(cat, sc));
             }
 
+            System.out.print("\nAdd subject-specific skill scores (e.g., Java, SQL, DSA, OOP)? (y/n): ");
+            String addSubj = scanner.nextLine().trim();
+            while ("y".equalsIgnoreCase(addSubj)) {
+                System.out.print("Enter Skill / Subject Name (or blank to finish): ");
+                String subjSkill = scanner.nextLine().trim();
+                if (subjSkill.isEmpty()) {
+                    break;
+                }
+                System.out.print("Score for " + subjSkill + " (0-100): ");
+                double subjScore = Double.parseDouble(scanner.nextLine().trim());
+                skillScores.add(new SkillScore(subjSkill, subjScore));
+                System.out.print("Add another subject skill? (y/n): ");
+                addSubj = scanner.nextLine().trim();
+            }
+
             System.out.print("\nEnter Overall Interview Score (0-100): ");
             double overallScore = Double.parseDouble(scanner.nextLine().trim());
 
@@ -841,6 +997,22 @@ public class ConsoleUI {
         }
     }
 
+    private void viewInterviewerSubmittedFeedback(Interviewer interviewer) {
+        printHeader("MY SUBMITTED INTERVIEW FEEDBACK RECORDS");
+        try {
+            List<InterviewFeedback> list = interviewerService.getMySubmittedFeedback(interviewer.getInterviewerId());
+            if (list.isEmpty()) {
+                System.out.println("You have not submitted any evaluations yet.");
+                return;
+            }
+            for (InterviewFeedback fb : list) {
+                System.out.println(fb.toFormattedReport());
+            }
+        } catch (SQLException e) {
+            printError("Error loading submitted feedback: " + e.getMessage());
+        }
+    }
+
     // ==================== ADMIN DASHBOARD ====================
 
     private void adminDashboard(Admin admin) {
@@ -857,8 +1029,9 @@ public class ConsoleUI {
             System.out.println("8. Manage Placement Drives & Companies");
             System.out.println("9. View Student Placement Applications");
             System.out.println("10. View Global System Analytics");
-            System.out.println("11. Logout");
-            System.out.print("\nEnter your choice (1-11): ");
+            System.out.println("11. View Interview Feedback Records");
+            System.out.println("12. Logout");
+            System.out.print("\nEnter your choice (1-12): ");
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
@@ -893,6 +1066,9 @@ public class ConsoleUI {
                     viewSystemStatistics();
                     break;
                 case "11":
+                    viewAllFeedbackAdmin();
+                    break;
+                case "12":
                     printSuccess("Logging out from Admin panel...");
                     active = false;
                     break;
@@ -1010,10 +1186,23 @@ public class ConsoleUI {
                 System.out.print("Specialization / Topic: ");
                 String spec = scanner.nextLine().trim();
 
+                System.out.print("Subject for Mock Mode (e.g., Java, SQL, DSA, OOP, HR) [default General]: ");
+                String subject = scanner.nextLine().trim();
+                if (subject.isEmpty()) subject = "General";
+
                 System.out.print("Question Text: ");
                 String text = scanner.nextLine().trim();
 
-                Question q = adminService.addQuestion(text, category, diff, spec, admin.getUserId());
+                System.out.print("Expected Keywords (comma-separated, optional for Mock Mode): ");
+                String keywords = scanner.nextLine().trim();
+
+                System.out.print("Sample/Model Answer (optional for Mock Mode): ");
+                String sampleAns = scanner.nextLine().trim();
+
+                Question q = adminService.addQuestion(text, category, diff, spec, subject,
+                        keywords.isEmpty() ? null : keywords,
+                        sampleAns.isEmpty() ? null : sampleAns,
+                        admin.getUserId());
                 printSuccess("Question #" + q.getQuestionId() + " added successfully!");
             } else if ("3".equals(ch)) {
                 System.out.print("Enter Question ID to delete: ");
@@ -1129,6 +1318,32 @@ public class ConsoleUI {
             System.out.println(stats.toFormattedReport());
         } catch (SQLException e) {
             printError("Error generating system analytics: " + e.getMessage());
+        }
+    }
+
+    private void viewAllFeedbackAdmin() {
+        printHeader("INTERVIEW FEEDBACK RECORDS (ADMIN VIEW)");
+        try {
+            System.out.print("Filter by Candidate ID (or press Enter to view ALL): ");
+            String candInput = scanner.nextLine().trim();
+            List<InterviewFeedback> records;
+            if (candInput.isEmpty()) {
+                records = adminService.getAllFeedbackRecords();
+            } else {
+                int cid = Integer.parseInt(candInput);
+                records = adminService.getFeedbackByCandidate(cid);
+            }
+
+            if (records.isEmpty()) {
+                System.out.println("No feedback records found.");
+                return;
+            }
+            System.out.println("Total Feedback Records: " + records.size() + "\n");
+            for (InterviewFeedback fb : records) {
+                System.out.println(fb.toFormattedReport());
+            }
+        } catch (Exception e) {
+            printError("Error fetching feedback records: " + e.getMessage());
         }
     }
 

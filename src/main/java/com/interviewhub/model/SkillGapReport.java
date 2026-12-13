@@ -92,35 +92,11 @@ public class SkillGapReport {
         sb.append("==================================================================\n");
 
         if (allSubjects.isEmpty()) {
-            sb.append("No live interview skill scores or mock interview scores recorded yet.\n");
-            sb.append("Tip: Complete a Mock Interview or attend a scheduled interview first.\n");
+            sb.append("No AI interview, mock interview, or historical skill scores recorded yet.\n");
+            sb.append("Tip: Complete an AI Interview or Mock Practice session first.\n");
             sb.append("==================================================================\n");
             return sb.toString();
         }
-
-        sb.append("\nSUBJECT / SKILL-WISE PERFORMANCE BREAKDOWN:\n");
-        sb.append("------------------------------------------------------------------\n");
-        for (SubjectPerformance sp : allSubjects) {
-            String trendStr = sp.getAttemptCount() > 1
-                    ? String.format("%s%.1f pts (%.0f -> %.0f)",
-                            sp.getTrendDelta() >= 0 ? "+" : "",
-                            sp.getTrendDelta(), sp.getFirstScore(), sp.getLatestScore())
-                    : "Single attempt";
-            sb.append(String.format("  %-22s | Avg: %5.1f%% %s | %-8s | %s (%s)%n",
-                    sp.getSubjectName(), sp.getAverageScore(), buildBar(sp.getAverageScore()),
-                    sp.getProficiencyLevel(), trendStr, sp.getDataSource()));
-        }
-
-        sb.append("\nSTRENGTHS & IMPROVEMENT AREAS:\n");
-        sb.append("------------------------------------------------------------------\n");
-        sb.append("  Strong Areas (>= 75%)       : ");
-        sb.append(strongAreas.isEmpty() ? "None yet" : joinNames(strongAreas)).append("\n");
-
-        sb.append("  Developing Areas (60-74%)   : ");
-        sb.append(moderateAreas.isEmpty() ? "None" : joinNames(moderateAreas)).append("\n");
-
-        sb.append("  Weak / Priority Gaps (< 60%): ");
-        sb.append(weakAreas.isEmpty() ? "None detected!" : joinNames(weakAreas)).append("\n");
 
         if (!recommendations.isEmpty()) {
             sb.append("\nACTIONABLE IMPROVEMENT SUGGESTIONS:\n");
@@ -143,23 +119,5 @@ public class SkillGapReport {
 
         sb.append("==================================================================\n");
         return sb.toString();
-    }
-
-    private String joinNames(List<SubjectPerformance> items) {
-        List<String> parts = new ArrayList<>();
-        for (SubjectPerformance sp : items) {
-            parts.add(String.format("%s (%.1f%%)", sp.getSubjectName(), sp.getAverageScore()));
-        }
-        return String.join(", ", parts);
-    }
-
-    private String buildBar(double score) {
-        int filled = Math.min(10, Math.max(0, (int) Math.round(score / 10.0)));
-        StringBuilder bar = new StringBuilder("[");
-        for (int i = 0; i < 10; i++) {
-            bar.append(i < filled ? "#" : "-");
-        }
-        bar.append("]");
-        return bar.toString();
     }
 }

@@ -201,7 +201,7 @@ public class ConsoleUI {
             System.out.println("6.  View Mock Practice History & Scores");
             System.out.println("7.  View AI-Powered Skill Gap Analysis & Improvement Plan");
             System.out.println("8.  View My Comprehensive Performance Report");
-            System.out.println("9.  View Historical Interview Records & Feedback");
+            System.out.println("9.  View All Evaluation & Feedback History");
             System.out.println("10. View Campus Placement Drives & Apply");
             System.out.println("11. View My Placement Drive Applications");
             System.out.println("12. Logout");
@@ -417,23 +417,43 @@ public class ConsoleUI {
     }
 
     private void viewCandidateHistory(Candidate candidate) {
-        printHeader("INTERVIEW HISTORY");
+        printHeader("EVALUATION & FEEDBACK HISTORY");
         try {
-            List<Interview> list = candidateService.getInterviewHistory(candidate.getCandidateId());
-            if (list.isEmpty()) {
-                System.out.println("No interviews recorded yet.");
+            List<AIInterviewSession> aiSessions = aiInterviewerService.getCandidateAISessions(candidate.getCandidateId());
+            List<Interview> archived = candidateService.getInterviewHistory(candidate.getCandidateId());
+
+            if (aiSessions.isEmpty() && archived.isEmpty()) {
+                System.out.println("No interview evaluations recorded yet.");
                 return;
             }
-            for (Interview inv : list) {
-                String scoreDisplay = inv.getOverallScore() != null ? String.format("%.2f / 100", inv.getOverallScore()) : "Pending";
-                System.out.printf("Interview #%-3d | Date: %s %s | Interviewer: %-18s | Type: %-9s | Status: %-9s | Score: %s%n",
-                        inv.getInterviewId(), inv.getInterviewDate(), inv.getInterviewTime(),
-                        inv.getInterviewerName(), inv.getInterviewType(), inv.getInterviewStatus(), scoreDisplay);
+
+            if (!aiSessions.isEmpty()) {
+                System.out.println("AI Interview Evaluations:");
+                for (AIInterviewSession s : aiSessions) {
+                    System.out.printf("  AI Session #%-3d | Date: %s | Evaluator: AI Interviewer (%s) | Role: %-18s | Score: %6.2f / 100%n",
+                            s.getSessionId(), s.getStartedAt(), s.getEvaluationMode(),
+                            s.getJobRole(), s.getOverallScore() != null ? s.getOverallScore() : 0.0);
+                }
+                System.out.println();
             }
 
-            System.out.print("\nInspect feedback — enter Interview ID, 'ALL' for complete history, or press Enter to skip: ");
+            if (!archived.isEmpty()) {
+                System.out.println("Archived Interview Records:");
+                for (Interview inv : archived) {
+                    String scoreDisplay = inv.getOverallScore() != null ? String.format("%.2f / 100", inv.getOverallScore()) : "Pending";
+                    System.out.printf("  Record #%-3d     | Date: %s %s | Type: %-9s | Status: %-9s | Score: %s%n",
+                            inv.getInterviewId(), inv.getInterviewDate(), inv.getInterviewTime(),
+                            inv.getInterviewType(), inv.getInterviewStatus(), scoreDisplay);
+                }
+            }
+
+            System.out.print("\nInspect feedback - enter Record ID, 'ALL' for complete history, or press Enter to skip: ");
             String ans = scanner.nextLine().trim();
             if ("ALL".equalsIgnoreCase(ans)) {
+                for (AIInterviewSession s : aiSessions) {
+                    AIInterviewSession full = aiInterviewerService.getAISessionDetails(s.getSessionId(), candidate.getCandidateId());
+                    System.out.println("\n" + full.generateEvaluationSummary());
+                }
                 viewCandidateAllFeedbackHistory(candidate);
             } else if (!ans.isEmpty()) {
                 int invId = Integer.parseInt(ans);
@@ -441,7 +461,7 @@ public class ConsoleUI {
                 if (fb != null) {
                     System.out.println("\n" + fb.toFormattedReport());
                 } else {
-                    System.out.println("No evaluation submitted yet for this interview.");
+                    System.out.println("No evaluation submitted yet for this record.");
                 }
             }
         } catch (Exception e) {

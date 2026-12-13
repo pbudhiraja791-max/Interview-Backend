@@ -135,8 +135,7 @@ public class InterviewFeedback {
         sb.append("====================================================\n");
         sb.append(String.format("INTERVIEW EVALUATION REPORT (Feedback #%d)\n", feedbackId));
         sb.append("====================================================\n");
-        sb.append(String.format("Evaluator       : %s (ID: %d)\n",
-                interviewerName != null ? interviewerName : "N/A", interviewerId));
+        sb.append("Evaluated By    : InterviewHub Evaluation System\n");
         if (candidateName != null) {
             sb.append(String.format("Candidate       : %s (ID: %d)\n", candidateName, candidateId));
         }
@@ -155,7 +154,7 @@ public class InterviewFeedback {
             }
         }
         sb.append("----------------------------------------------------\n");
-        sb.append("Interviewer Remarks:\n");
+        sb.append("Evaluation Feedback:\n");
         sb.append("  ").append(feedbackText).append("\n");
         sb.append("====================================================\n");
         return sb.toString();

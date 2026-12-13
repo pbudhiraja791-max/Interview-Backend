@@ -149,6 +149,107 @@ public class FeedbackDAO {
     }
 
     /**
+     * Retrieves complete chronological feedback history for a candidate.
+     */
+    public List<InterviewFeedback> getFeedbackHistoryByCandidate(int candidateId) throws SQLException {
+        String sql = "SELECT f.*, cu.name AS candidate_name, c.candidate_id, iu.name AS interviewer_name, inv.interview_type " +
+                "FROM interview_feedback f " +
+                "JOIN interviews inv ON f.interview_id = inv.interview_id " +
+                "JOIN candidates c ON inv.candidate_id = c.candidate_id " +
+                "JOIN users cu ON c.user_id = cu.user_id " +
+                "JOIN interviewers iv ON f.interviewer_id = iv.interviewer_id " +
+                "JOIN users iu ON iv.user_id = iu.user_id " +
+                "WHERE inv.candidate_id = ? " +
+                "ORDER BY inv.interview_date DESC, inv.interview_time DESC, f.feedback_id DESC";
+        return fetchFeedbackList(sql, candidateId);
+    }
+
+    /**
+     * Retrieves all feedback records submitted by a specific interviewer.
+     */
+    public List<InterviewFeedback> getFeedbackByInterviewer(int interviewerId) throws SQLException {
+        String sql = "SELECT f.*, cu.name AS candidate_name, c.candidate_id, iu.name AS interviewer_name, inv.interview_type " +
+                "FROM interview_feedback f " +
+                "JOIN interviews inv ON f.interview_id = inv.interview_id " +
+                "JOIN candidates c ON inv.candidate_id = c.candidate_id " +
+                "JOIN users cu ON c.user_id = cu.user_id " +
+                "JOIN interviewers iv ON f.interviewer_id = iv.interviewer_id " +
+                "JOIN users iu ON iv.user_id = iu.user_id " +
+                "WHERE f.interviewer_id = ? " +
+                "ORDER BY f.submitted_at DESC, f.feedback_id DESC";
+        return fetchFeedbackList(sql, interviewerId);
+    }
+
+    /**
+     * Retrieves all feedback records across the system for Administrator review.
+     */
+    public List<InterviewFeedback> getAllFeedbackRecords() throws SQLException {
+        String sql = "SELECT f.*, cu.name AS candidate_name, c.candidate_id, iu.name AS interviewer_name, inv.interview_type " +
+                "FROM interview_feedback f " +
+                "JOIN interviews inv ON f.interview_id = inv.interview_id " +
+                "JOIN candidates c ON inv.candidate_id = c.candidate_id " +
+                "JOIN users cu ON c.user_id = cu.user_id " +
+                "JOIN interviewers iv ON f.interviewer_id = iv.interviewer_id " +
+                "JOIN users iu ON iv.user_id = iu.user_id " +
+                "ORDER BY f.submitted_at DESC, f.feedback_id DESC";
+        return fetchFeedbackList(sql, null);
+    }
+
+    /**
+     * Retrieves chronological skill scores per skill name across completed interviews for Skill Gap Analysis.
+     */
+    public Map<String, List<Double>> getSkillScoreTrendByCandidate(int candidateId) throws SQLException {
+        Map<String, List<Double>> trendMap = new LinkedHashMap<>();
+        String sql = "SELECT ss.skill_name, ss.score " +
+                "FROM skill_scores ss " +
+                "JOIN interview_feedback f ON ss.feedback_id = f.feedback_id " +
+                "JOIN interviews i ON f.interview_id = i.interview_id " +
+                "WHERE i.candidate_id = ? AND i.interview_status = 'COMPLETED' " +
+                "ORDER BY i.interview_date ASC, i.interview_time ASC, f.feedback_id ASC";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, candidateId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    String skill = rs.getString("skill_name");
+                    double score = rs.getDouble("score");
+                    trendMap.computeIfAbsent(skill, k -> new ArrayList<>()).add(score);
+                }
+            }
+        }
+        return trendMap;
+    }
+
+    private List<InterviewFeedback> fetchFeedbackList(String sql, Integer paramId) throws SQLException {
+        List<InterviewFeedback> list = new ArrayList<>();
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            if (paramId != null) {
+                stmt.setInt(1, paramId);
+            }
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    InterviewFeedback feedback = new InterviewFeedback(
+                            rs.getInt("feedback_id"),
+                            rs.getInt("interview_id"),
+                            rs.getInt("interviewer_id"),
+                            rs.getString("feedback_text"),
+                            rs.getDouble("overall_score"),
+                            rs.getTimestamp("submitted_at")
+                    );
+                    feedback.setCandidateId(rs.getInt("candidate_id"));
+                    feedback.setCandidateName(rs.getString("candidate_name"));
+                    feedback.setInterviewerName(rs.getString("interviewer_name"));
+                    feedback.setInterviewType(rs.getString("interview_type"));
+                    feedback.setSkillScores(getSkillScoresByFeedbackId(feedback.getFeedbackId()));
+                    list.add(feedback);
+                }
+            }
+        }
+        return list;
+    }
+
+    /**
      * Calculates comprehensive Candidate Statistics from actual database records.
      */
     public CandidateStatistics getCandidateStatistics(int candidateId) throws SQLException {

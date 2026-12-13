@@ -14,6 +14,9 @@ public class InterviewFeedback {
     private int interviewId;
     private int interviewerId;
     private String interviewerName;
+    private int candidateId;
+    private String candidateName;
+    private String interviewType;
     private String feedbackText;
     private double overallScore; // 0.00 to 100.00
     private Timestamp submittedAt;
@@ -64,6 +67,30 @@ public class InterviewFeedback {
         this.interviewerName = interviewerName;
     }
 
+    public int getCandidateId() {
+        return candidateId;
+    }
+
+    public void setCandidateId(int candidateId) {
+        this.candidateId = candidateId;
+    }
+
+    public String getCandidateName() {
+        return candidateName;
+    }
+
+    public void setCandidateName(String candidateName) {
+        this.candidateName = candidateName;
+    }
+
+    public String getInterviewType() {
+        return interviewType;
+    }
+
+    public void setInterviewType(String interviewType) {
+        this.interviewType = interviewType;
+    }
+
     public String getFeedbackText() {
         return feedbackText;
     }
@@ -110,6 +137,12 @@ public class InterviewFeedback {
         sb.append("====================================================\n");
         sb.append(String.format("Evaluator       : %s (ID: %d)\n",
                 interviewerName != null ? interviewerName : "N/A", interviewerId));
+        if (candidateName != null) {
+            sb.append(String.format("Candidate       : %s (ID: %d)\n", candidateName, candidateId));
+        }
+        if (interviewType != null) {
+            sb.append(String.format("Interview       : #%d (%s)\n", interviewId, interviewType));
+        }
         sb.append(String.format("Submitted At    : %s\n", submittedAt));
         sb.append(String.format("Overall Score   : %.2f / 100.00\n", overallScore));
         sb.append("----------------------------------------------------\n");

@@ -200,6 +200,10 @@ public class InterviewerService {
         return feedbackDAO.getInterviewerStatistics(interviewerId);
     }
 
+    public List<InterviewFeedback> getMySubmittedFeedback(int interviewerId) throws SQLException {
+        return feedbackDAO.getFeedbackByInterviewer(interviewerId);
+    }
+
     public List<Question> getQuestionsByCategory(String category) throws SQLException {
         return questionDAO.getQuestionsByCategory(category);
     }

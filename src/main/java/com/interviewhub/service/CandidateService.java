@@ -142,6 +142,10 @@ public class CandidateService {
         return feedbackDAO.getFeedbackByInterviewId(interviewId);
     }
 
+    public List<InterviewFeedback> getAllMyFeedback(int candidateId) throws SQLException {
+        return feedbackDAO.getFeedbackHistoryByCandidate(candidateId);
+    }
+
     public CandidateStatistics getPerformanceStatistics(int candidateId) throws SQLException {
         return feedbackDAO.getCandidateStatistics(candidateId);
     }

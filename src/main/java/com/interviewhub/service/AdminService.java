@@ -63,6 +63,12 @@ public class AdminService {
 
     public Question addQuestion(String text, String category, String difficulty, String specialization, int adminUserId)
             throws SQLException {
+        return addQuestion(text, category, difficulty, specialization, "General", null, null, adminUserId);
+    }
+
+    public Question addQuestion(String text, String category, String difficulty, String specialization,
+                                String subject, String expectedKeywords, String sampleAnswer, int adminUserId)
+            throws SQLException {
         InputValidator.validateNonBlank(text, "Question Text");
         String cat = InputValidator.validateInterviewType(category);
         InputValidator.validateNonBlank(specialization, "Specialization");
@@ -72,6 +78,9 @@ public class AdminService {
         q.setCategory(cat);
         q.setDifficulty(difficulty != null ? difficulty.toUpperCase() : "MEDIUM");
         q.setSpecialization(specialization.trim());
+        q.setSubject(subject != null && !subject.trim().isEmpty() ? subject.trim() : "General");
+        q.setExpectedKeywords(expectedKeywords);
+        q.setSampleAnswer(sampleAnswer);
         q.setCreatedBy(adminUserId);
 
         int id = questionDAO.createQuestion(q);
@@ -165,5 +174,13 @@ public class AdminService {
 
     public SystemStatistics getSystemStatistics() throws SQLException {
         return feedbackDAO.getSystemStatistics();
+    }
+
+    public List<InterviewFeedback> getAllFeedbackRecords() throws SQLException {
+        return feedbackDAO.getAllFeedbackRecords();
+    }
+
+    public List<InterviewFeedback> getFeedbackByCandidate(int candidateId) throws SQLException {
+        return feedbackDAO.getFeedbackHistoryByCandidate(candidateId);
     }
 }

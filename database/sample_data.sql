@@ -12,8 +12,10 @@ INSERT INTO users (user_id, name, email, password_hash, password_salt, role, sta
 (1, 'System Administrator', 'admin@interviewhub.com', '+5wtv982JTwtU0bD+IX/lXgiETiKQ3FiknO2wUqkt9M=', 'fNwhqhQT4+c4IWyhomcS3w==', 'ADMIN', 'ACTIVE');
 
 -- Admin Account: Parth Budhiraja (Admin) | Email: parth.admin@interviewhub.com | Password: 123456
+-- Admin Account: Parth Budhiraja (Admin) | Email: pbudhiraja131@gmail.com | Password: 654321
 INSERT INTO users (user_id, name, email, password_hash, password_salt, role, status) VALUES
-(10, 'Parth Budhiraja (Admin)', 'parth.admin@interviewhub.com', 'CqRw4lnjBtc8KZbw0HaMvgrJid3qig6YAur64NbCn+w=', 'mH3kPqL1xZ+9vW2nYsT8dA==', 'ADMIN', 'ACTIVE');
+(10, 'Parth Budhiraja (Admin)', 'parth.admin@interviewhub.com', 'CqRw4lnjBtc8KZbw0HaMvgrJid3qig6YAur64NbCn+w=', 'mH3kPqL1xZ+9vW2nYsT8dA==', 'ADMIN', 'ACTIVE'),
+(11, 'Parth Budhiraja (Admin)', 'pbudhiraja131@gmail.com', 'AINlvz3L24lSEg2ZmYQlzzBGD0WKIVFtzCwDjOn6GfU=', 'iJp8d08hESl1Qe5Kk0U3mQ==', 'ADMIN', 'ACTIVE');
 
 -- Interviewers Password: Password@123
 INSERT INTO users (user_id, name, email, password_hash, password_salt, role, status) VALUES

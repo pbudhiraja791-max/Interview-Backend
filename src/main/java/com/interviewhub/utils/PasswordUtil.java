@@ -39,6 +39,7 @@ public final class PasswordUtil {
      * @param password Plain-text password
      * @param salt Base64-encoded salt
      * @return Base64-encoded hash
+     * @throws IllegalArgumentException if password or salt is null or empty
      */
     public static String hashPassword(String password, String salt) {
         if (password == null || password.isEmpty()) {

@@ -9,6 +9,7 @@ import java.util.Map;
  */
 public class CandidateStatistics {
 
+    
     private int candidateId;
     private String candidateName;
     private int totalAttended;

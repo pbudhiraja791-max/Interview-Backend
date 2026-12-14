@@ -8,6 +8,7 @@ import java.sql.Timestamp;
  */
 public class Application {
 
+    
     private int applicationId;
     private int candidateId;
     private String candidateName;

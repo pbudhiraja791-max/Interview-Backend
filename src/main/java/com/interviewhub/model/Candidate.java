@@ -15,6 +15,7 @@ public class Candidate extends Student {
         super();
     }
 
+    
     public Candidate(int userId, String name, String email, String passwordHash, String passwordSalt,
                      String status, Timestamp createdAt, int candidateId, String studentId,
                      String department, double cgpa, int graduationYear, String specialization) {

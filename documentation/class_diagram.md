@@ -2,6 +2,7 @@
 
 ## 1. Class Hierarchy Diagram (Mermaid)
 
+
 ```mermaid
 classDiagram
     direction TB

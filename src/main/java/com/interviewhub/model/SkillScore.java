@@ -11,9 +11,11 @@ public class SkillScore {
     private String skillName;
     private double score; // 0.00 to 100.00
 
+    /** Creates an empty SkillScore instance. */
     public SkillScore() {
     }
 
+    /** Creates a SkillScore instance with persistence identifiers. */
     public SkillScore(int skillScoreId, int feedbackId, String skillName, double score) {
         this.skillScoreId = skillScoreId;
         this.feedbackId = feedbackId;
@@ -21,6 +23,7 @@ public class SkillScore {
         this.score = score;
     }
 
+    /** Creates a SkillScore instance for a skill name and score. */
     public SkillScore(String skillName, double score) {
         this.skillName = skillName;
         this.score = score;

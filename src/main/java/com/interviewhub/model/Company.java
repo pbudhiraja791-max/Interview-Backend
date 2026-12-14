@@ -11,9 +11,11 @@ public class Company {
     private String industry;
     private String location;
 
+    /** Creates an empty Company instance. */
     public Company() {
     }
 
+    /** Creates a Company instance with an existing database ID. */
     public Company(int companyId, String companyName, String industry, String location) {
         this.companyId = companyId;
         this.companyName = companyName;
@@ -21,6 +23,7 @@ public class Company {
         this.location = location;
     }
 
+    /** Creates a new Company instance before persistence. */
     public Company(String companyName, String industry, String location) {
         this.companyName = companyName;
         this.industry = industry;

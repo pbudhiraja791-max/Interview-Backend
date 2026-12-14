@@ -8,6 +8,7 @@ public class DuplicateRecordException extends Exception {
         super(message);
     }
 
+    
     public DuplicateRecordException(String message, Throwable cause) {
         super(message, cause);
     }

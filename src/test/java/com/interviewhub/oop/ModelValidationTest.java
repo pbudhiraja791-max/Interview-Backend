@@ -98,5 +98,17 @@ public class ModelValidationTest {
 
         assertTrue(PasswordUtil.verifyPassword("Secret@123", hash1, salt));
         assertFalse(PasswordUtil.verifyPassword("WrongPassword", hash1, salt));
+        assertFalse(PasswordUtil.verifyPassword(null, hash1, salt));
+    }
+
+    @Test
+    public void testDateAndNumericParsingHelpers() {
+        assertEquals(LocalDate.of(2025, 5, 15), InputValidator.parseDate(" 2025-05-15 "));
+        assertThrows(IllegalArgumentException.class, () -> InputValidator.parseDate(null));
+        assertThrows(IllegalArgumentException.class, () -> InputValidator.parseTime(""));
+        assertEquals(42, InputValidator.parseInteger(" 42 "));
+        assertNull(InputValidator.parseInteger("abc"));
+        assertEquals(8.5, InputValidator.parseDouble(" 8.5 "));
+        assertNull(InputValidator.parseDouble(" "));
     }
 }

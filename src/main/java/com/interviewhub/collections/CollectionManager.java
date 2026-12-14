@@ -70,11 +70,11 @@ public class CollectionManager {
      * Adds candidate to working ArrayList, HashMap cache, and validates uniqueness via HashSet.
      */
     public synchronized boolean addCandidate(Candidate candidate) {
-        if (candidate == null) return false;
+        if (candidate == null || candidate.getEmail() == null) return false;
 
-        String email = candidate.getEmail().toLowerCase();
-        if (registeredEmailSet.contains(email)) {
-            return false; // Duplicate email detected by HashSet
+        String email = candidate.getEmail().trim().toLowerCase();
+        if (email.isEmpty() || registeredEmailSet.contains(email)) {
+            return false; // Blank or duplicate email detected by HashSet
         }
 
         registeredEmailSet.add(email);
@@ -96,7 +96,9 @@ public class CollectionManager {
                 iterator.remove(); // Safe removal using Iterator
                 candidateCache.remove(candidateId);
                 userCache.remove(c.getUserId());
-                registeredEmailSet.remove(c.getEmail().toLowerCase());
+                if (c.getEmail() != null) {
+                    registeredEmailSet.remove(c.getEmail().trim().toLowerCase());
+                }
                 studentIdSet.remove(c.getStudentId());
                 return true;
             }
@@ -125,7 +127,9 @@ public class CollectionManager {
         if (interviewer != null) {
             interviewerList.add(interviewer);
             userCache.put(interviewer.getUserId(), interviewer);
-            registeredEmailSet.add(interviewer.getEmail().toLowerCase());
+            if (interviewer.getEmail() != null) {
+                registeredEmailSet.add(interviewer.getEmail().trim().toLowerCase());
+            }
         }
     }
 
@@ -185,7 +189,7 @@ public class CollectionManager {
         if (department == null) return filtered;
 
         for (Candidate c : candidateList) { // Demonstrating enhanced for-loop
-            if (c.getDepartment().equalsIgnoreCase(department.trim())) {
+            if (c.getDepartment() != null && c.getDepartment().equalsIgnoreCase(department.trim())) {
                 filtered.add(c);
             }
         }
@@ -199,8 +203,9 @@ public class CollectionManager {
         List<Candidate> filtered = new ArrayList<>();
         if (specialization == null) return filtered;
 
+        String target = specialization.trim().toLowerCase();
         for (Candidate c : candidateList) {
-            if (c.getSpecialization().toLowerCase().contains(specialization.trim().toLowerCase())) {
+            if (c.getSpecialization() != null && c.getSpecialization().toLowerCase().contains(target)) {
                 filtered.add(c);
             }
         }

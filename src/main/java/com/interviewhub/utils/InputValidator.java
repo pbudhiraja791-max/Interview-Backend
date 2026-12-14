@@ -41,6 +41,10 @@ public final class InputValidator {
 
     /**
      * Validates non-blank text fields like names or organization.
+     *
+     * @param input     raw string input
+     * @param fieldName label used in validation error message
+     * @return trimmed non-blank string
      */
     public static String validateNonBlank(String input, String fieldName) {
         if (input == null || input.trim().isEmpty()) {
@@ -94,26 +98,38 @@ public final class InputValidator {
 
     /**
      * Parses an ISO date (YYYY-MM-DD).
+     *
+     * @param dateStr raw date string
+     * @return parsed {@link LocalDate}
      */
     public static LocalDate parseDate(String dateStr) {
+        if (dateStr == null || dateStr.trim().isEmpty()) {
+            throw new IllegalArgumentException("Invalid date format. Expected format: YYYY-MM-DD (e.g., 2025-05-15).");
+        }
         try {
             return LocalDate.parse(dateStr.trim());
-        } catch (DateTimeParseException | NullPointerException e) {
+        } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("Invalid date format. Expected format: YYYY-MM-DD (e.g., 2025-05-15).");
         }
     }
 
     /**
      * Parses an ISO time (HH:MM or HH:MM:SS).
+     *
+     * @param timeStr raw time string
+     * @return parsed {@link LocalTime}
      */
     public static LocalTime parseTime(String timeStr) {
+        if (timeStr == null || timeStr.trim().isEmpty()) {
+            throw new IllegalArgumentException("Invalid time format. Expected format: HH:MM or HH:MM:SS (e.g., 14:30:00).");
+        }
         try {
             String trimmed = timeStr.trim();
             if (trimmed.length() == 5) {
                 trimmed += ":00";
             }
             return LocalTime.parse(trimmed);
-        } catch (DateTimeParseException | NullPointerException e) {
+        } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("Invalid time format. Expected format: HH:MM or HH:MM:SS (e.g., 14:30:00).");
         }
     }

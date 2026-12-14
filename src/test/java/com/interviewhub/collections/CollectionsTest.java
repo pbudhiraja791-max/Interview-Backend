@@ -103,6 +103,22 @@ public class CollectionsTest {
         assertEquals("David", top.get(1).getKey().getName());
     }
 
+    @Test
+    public void testFilteringByDepartmentAndSpecialization() {
+        Candidate c1 = createCandidate(1, "Aarav", 8.6, "CS");
+        c1.setSpecialization("Backend Systems");
+        Candidate c2 = createCandidate(2, "Meera", 8.9, "IT");
+        c2.setSpecialization(null);
+
+        manager.addCandidate(c1);
+        manager.addCandidate(c2);
+
+        assertEquals(1, manager.filterCandidatesByDepartment("cs").size());
+        assertEquals(1, manager.filterCandidatesBySpecialization("backend").size());
+        assertTrue(manager.filterCandidatesByDepartment(null).isEmpty());
+        assertTrue(manager.filterCandidatesBySpecialization(null).isEmpty());
+    }
+
     private Candidate createCandidate(int id, String name, double cgpa, String dept) {
         Candidate c = new Candidate();
         c.setCandidateId(id);

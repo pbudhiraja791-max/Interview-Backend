@@ -111,4 +111,16 @@ public class ModelValidationTest {
         assertEquals(8.5, InputValidator.parseDouble(" 8.5 "));
         assertNull(InputValidator.parseDouble(" "));
     }
+
+    @Test
+    public void testAdminAndCompanyModels() {
+        Admin admin = new Admin();
+        admin.setName("System Admin");
+        assertEquals("ADMIN", admin.getRole());
+        assertTrue(admin.getRoleDetails().contains("System Administrator"));
+
+        Company company = new Company(1, "TechCorp", "Software", "Bengaluru");
+        assertEquals("TechCorp", company.getCompanyName());
+        assertTrue(company.toString().contains("TechCorp"));
+    }
 }

@@ -28,6 +28,7 @@ SET @col_kw = (
 );
 SET @sql_kw = IF(@col_kw = 0,
     'ALTER TABLE questions ADD COLUMN expected_keywords TEXT NULL AFTER subject',
+    --select statement--
     'SELECT ''Column expected_keywords already exists'' AS info');
 PREPARE stmt2 FROM @sql_kw;
 EXECUTE stmt2;
